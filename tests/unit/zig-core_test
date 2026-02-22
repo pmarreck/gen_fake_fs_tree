@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
+zig_args=(
+	"--dep" "core"
+	"-Mmain=$root/tests/unit/zig_core_tests.zig"
+	"-Mcore=$root/src/core.zig"
+)
+
+if command -v zig >/dev/null 2>&1; then
+	zig test "${zig_args[@]}"
+	exit 0
+fi
+
+if command -v nix >/dev/null 2>&1; then
+	nix develop -c zig test "${zig_args[@]}"
+	exit 0
+fi
+
+echo "zig is required for tests/unit/zig-core_test" >&2
+exit 1

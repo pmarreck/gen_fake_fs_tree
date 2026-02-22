@@ -52,6 +52,12 @@
 
 ## Tests
 
+- `tests/unit/zig-core_test`
+  - Bash wrapper that runs Zig unit tests for core modules.
+
+- `tests/unit/zig_core_tests.zig`
+  - Parity-oriented unit tests for Zig core behavior (`parseSize`).
+
 - `tests/cli/gen-fake-tree_test`
   - End-to-end CLI behavior checks (flags, determinism, constraints, manifest integrity).
 
@@ -60,3 +66,9 @@
 
 - `tests/integration/.gitkeep`
   - Placeholder for future integration tests.
+
+## Zig Core
+
+- `src/core.zig`
+  - Initial Zig core module.
+  - Exposes deterministic parsing utility `parseSize` and typed error set `ParseSizeError`.

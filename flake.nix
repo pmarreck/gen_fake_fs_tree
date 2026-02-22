@@ -17,9 +17,9 @@
 		in
 		flake-utils.lib.eachSystem supportedSystems (
 			system:
-			let
-				pkgs = import nixpkgs { inherit system; };
-				runtimeDeps = with pkgs; [
+				let
+					pkgs = import nixpkgs { inherit system; };
+					runtimeDeps = with pkgs; [
 					bash
 					coreutils
 					diffutils
@@ -30,11 +30,12 @@
 					gnugrep
 					gnused
 					libjxl
-					luajit
-					xxHash
-				];
-			in
-			{
+						luajit
+						xxHash
+					];
+					testDeps = runtimeDeps ++ [ pkgs.zig ];
+				in
+				{
 				packages.default = pkgs.stdenvNoCC.mkDerivation {
 					pname = "gen-fake-tree";
 					version = "0.1.0";
@@ -63,30 +64,30 @@
 						};
 					};
 
-				devShells.default = pkgs.mkShell {
-					packages = runtimeDeps ++ (with pkgs; [
-						hyperfine
-						nixpkgs-fmt
-					]);
-				};
+					devShells.default = pkgs.mkShell {
+						packages = testDeps ++ (with pkgs; [
+							hyperfine
+							nixpkgs-fmt
+						]);
+					};
 
 				checks.test = pkgs.stdenvNoCC.mkDerivation {
 					pname = "gen-fake-tree-test";
 					version = "0.1.0";
-					src = ./.;
-					dontConfigure = true;
-					dontBuild = true;
-					nativeBuildInputs = runtimeDeps;
+						src = ./.;
+						dontConfigure = true;
+						dontBuild = true;
+						nativeBuildInputs = testDeps;
 
 					checkPhase = ''
 						runHook preCheck
-						patchShebangs ./gen-fake-tree ./test ./tests/cli/gen-fake-tree_test
-						export HOME="$TMPDIR/home"
-						mkdir -p "$HOME"
-						export PATH="$PWD:${pkgs.lib.makeBinPath runtimeDeps}:$PATH"
-						./test
-						runHook postCheck
-					'';
+							patchShebangs ./gen-fake-tree ./test ./tests/cli/gen-fake-tree_test ./tests/unit/zig-core_test
+							export HOME="$TMPDIR/home"
+							mkdir -p "$HOME"
+							export PATH="$PWD:${pkgs.lib.makeBinPath testDeps}:$PATH"
+							./test
+							runHook postCheck
+						'';
 
 					installPhase = ''
 						mkdir -p "$out"
