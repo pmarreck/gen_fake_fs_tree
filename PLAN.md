@@ -1,5 +1,6 @@
 # Plan
 
+- [x] Port text content generation core to Zig (`generateTextContent`) with Lua-reference fixtures and truncation parity checks. (completed 2026-02-22 08:46 EST)
 - [x] Port file-spec planning core to Zig (`planFiles`: category/extension/path/target_size) with Lua-reference parity vectors. (completed 2026-02-22 08:43 EST)
 - [x] Port name and directory planning core to Zig (`generateFilename`, `generateDirname`, `planDirectoryStructure`) with Lua-reference parity tests. (completed 2026-02-22 08:37 EST)
 - [x] Port PCG32 core (`nextU32`, `range`, `uniform`) to Zig with Lua-reference parity vectors. (completed 2026-02-22 08:31 EST)

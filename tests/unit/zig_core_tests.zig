@@ -191,3 +191,31 @@ test "NamePlanner planFiles matches Lua reference specs" {
 		try std.testing.expectEqual(want.target_size, specs[idx].target_size);
 	}
 }
+
+test "NamePlanner generateTextContent matches Lua reference fixture (seed DEADBEEF)" {
+	var rng = core.Pcg32.init(0xDEADBEEF);
+	const words = [_][]const u8{ "alpha", "beta", "gamma", "delta" };
+	var planner = core.NamePlanner.init(std.testing.allocator, &rng, &words);
+
+	const got = try planner.generateTextContent(96);
+	defer std.testing.allocator.free(got);
+
+	const expected =
+		"Delta gamma beta delta delta delta gamma gamma gamma.\n" ++
+		"Delta delta alpha beta delta alpha alpha b";
+	try std.testing.expectEqual(@as(usize, 96), got.len);
+	try std.testing.expectEqualStrings(expected, got);
+}
+
+test "NamePlanner generateTextContent matches Lua reference fixture (seed 42)" {
+	var rng = core.Pcg32.init(0x2A);
+	const words = [_][]const u8{ "alpha", "beta", "gamma", "delta" };
+	var planner = core.NamePlanner.init(std.testing.allocator, &rng, &words);
+
+	const got = try planner.generateTextContent(64);
+	defer std.testing.allocator.free(got);
+
+	const expected = "Beta delta delta beta gamma alpha delta alpha beta beta beta alp";
+	try std.testing.expectEqual(@as(usize, 64), got.len);
+	try std.testing.expectEqualStrings(expected, got);
+}

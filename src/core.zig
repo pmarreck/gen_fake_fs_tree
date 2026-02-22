@@ -451,6 +451,46 @@ pub const NamePlanner = struct {
 		return files.toOwnedSlice(self.allocator);
 	}
 
+	pub fn generateTextContent(self: *NamePlanner, size: usize) ![]u8 {
+		var out: std.ArrayListUnmanaged(u8) = .{};
+		defer out.deinit(self.allocator);
+
+		var written: usize = 0;
+		while (written < size) {
+			const sentence_start = out.items.len;
+			const sentence_len: u32 = self.rng.range(5, 15);
+
+			var i: u32 = 0;
+			while (i < sentence_len) : (i += 1) {
+				if (i > 0) {
+					try out.append(self.allocator, ' ');
+				}
+				const word = self.randomWord();
+				if (i == 0 and word.len > 0) {
+					try out.append(self.allocator, std.ascii.toUpper(word[0]));
+					if (word.len > 1) {
+						try out.appendSlice(self.allocator, word[1..]);
+					}
+				} else {
+					try out.appendSlice(self.allocator, word);
+				}
+			}
+
+			try out.appendSlice(self.allocator, ".\n");
+			written += out.items.len - sentence_start;
+
+			if (self.rng.range(1, 5) == 1) {
+				try out.append(self.allocator, '\n');
+				written += 1;
+			}
+		}
+
+		if (out.items.len <= size) {
+			return out.toOwnedSlice(self.allocator);
+		}
+		return self.allocator.dupe(u8, out.items[0..size]);
+	}
+
 	pub fn freeOwnedStrings(self: *NamePlanner, values: [][]u8) void {
 		for (values) |value| {
 			self.allocator.free(value);
