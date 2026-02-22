@@ -17,9 +17,9 @@
 		in
 		flake-utils.lib.eachSystem supportedSystems (
 			system:
-				let
-					pkgs = import nixpkgs { inherit system; };
-					runtimeDeps = with pkgs; [
+			let
+				pkgs = import nixpkgs { inherit system; };
+				runtimeDeps = with pkgs; [
 					bash
 					coreutils
 					diffutils
@@ -30,70 +30,87 @@
 					gnugrep
 					gnused
 					libjxl
-						luajit
-						xxHash
-					];
-					testDeps = runtimeDeps ++ [ pkgs.zig ];
-				in
-				{
+					luajit
+					xxHash
+				];
+				testDeps = runtimeDeps ++ [ pkgs.zig ];
+			in
+			{
 				packages.default = pkgs.stdenvNoCC.mkDerivation {
 					pname = "gen-fake-tree";
 					version = "0.1.0";
 					src = ./.;
 					dontConfigure = true;
 					dontBuild = true;
-					nativeBuildInputs = [ pkgs.makeWrapper ];
+					doInstallCheck = true;
+					nativeBuildInputs = [ pkgs.makeWrapper pkgs.zig ];
 
 					installPhase = ''
 						runHook preInstall
 						install -Dm755 gen-fake-tree "$out/bin/gen-fake-tree"
 						install -Dm644 data/dictionary.txt "$out/bin/data/dictionary.txt"
 						install -Dm755 tests/cli/gen-fake-tree_test "$out/bin/tests/cli/gen-fake-tree_test"
+						export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-global-cache"
+						export ZIG_LOCAL_CACHE_DIR="$TMPDIR/zig-local-cache"
+						mkdir -p "$ZIG_GLOBAL_CACHE_DIR" "$ZIG_LOCAL_CACHE_DIR"
+						zig build-exe -O ReleaseFast \
+							--dep core \
+							-Mmain=src/zig_parse_bridge.zig \
+							-Mcore=src/core.zig \
+							-femit-bin="$out/bin/gen-fake-tree-zig-parse"
 						patchShebangs "$out/bin/gen-fake-tree" "$out/bin/tests/cli/gen-fake-tree_test"
 						wrapProgram "$out/bin/gen-fake-tree" \
 							--prefix PATH : "$out/bin:${pkgs.lib.makeBinPath runtimeDeps}"
 						runHook postInstall
 					'';
+
+					installCheckPhase = ''
+						test -x "$out/bin/gen-fake-tree-zig-parse"
+						"$out/bin/gen-fake-tree-zig-parse" seed 0x2a | grep -qx '42'
+						"$out/bin/gen-fake-tree-zig-parse" size 1K | grep -qx '1024'
+					'';
 				};
 
-					apps.default = {
-						type = "app";
-						program = "${self.packages.${system}.default}/bin/gen-fake-tree";
-						meta = {
-							description = "Deterministic fake filesystem tree generator";
-						};
+				apps.default = {
+					type = "app";
+					program = "${self.packages.${system}.default}/bin/gen-fake-tree";
+					meta = {
+						description = "Deterministic fake filesystem tree generator";
 					};
+				};
 
-					devShells.default = pkgs.mkShell {
-						packages = testDeps ++ (with pkgs; [
-							hyperfine
-							nixpkgs-fmt
-						]);
-					};
+				devShells.default = pkgs.mkShell {
+					packages = testDeps ++ (with pkgs; [
+						hyperfine
+						nixpkgs-fmt
+					]);
+				};
 
 				checks.test = pkgs.stdenvNoCC.mkDerivation {
 					pname = "gen-fake-tree-test";
 					version = "0.1.0";
-						src = ./.;
-						dontConfigure = true;
-						dontBuild = true;
-						nativeBuildInputs = testDeps;
+					src = ./.;
+					dontConfigure = true;
+					dontBuild = true;
+					nativeBuildInputs = testDeps;
 
 					checkPhase = ''
 						runHook preCheck
-							patchShebangs ./gen-fake-tree ./test ./tests/cli/gen-fake-tree_test ./tests/unit/zig-core_test
-							export HOME="$TMPDIR/home"
-							mkdir -p "$HOME"
-							export PATH="$PWD:${pkgs.lib.makeBinPath testDeps}:$PATH"
-							./test
-							runHook postCheck
-						'';
+						patchShebangs ./gen-fake-tree ./gen-fake-tree-zig-parse ./test ./tests/cli/gen-fake-tree_test ./tests/unit/zig-core_test
+						export HOME="$TMPDIR/home"
+						mkdir -p "$HOME"
+						export PATH="$PWD:${pkgs.lib.makeBinPath testDeps}:$PATH"
+						./test
+						runHook postCheck
+					'';
 
 					installPhase = ''
 						mkdir -p "$out"
 						echo "ok" > "$out/result"
 					'';
 				};
+
+				checks.package = self.packages.${system}.default;
 			}
 		) // {
 			overlays.default = final: _prev: {

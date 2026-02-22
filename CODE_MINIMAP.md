@@ -26,7 +26,8 @@
   - Placeholder fuzz runner entrypoint.
 
 - `flake.nix`
-  - Defines package, app, dev shell, and `checks.test` across Linux/macOS systems.
+  - Defines package, app, dev shell, and checks across Linux/macOS systems.
+  - Package build compiles and installs `gen-fake-tree-zig-parse` binary and validates it in `checks.package`.
 
 - `flake.lock`
   - Pins flake inputs (`nixpkgs`, `flake-utils`, `systems`) for reproducible CI and local dev environments.
@@ -63,7 +64,7 @@
   - Parity-oriented unit tests for Zig core behavior (`parseSize`, `parseSeed`, `u64ToHexLower`).
 
 - `tests/cli/gen-fake-tree_test`
-  - End-to-end CLI behavior checks (flags, determinism, constraints, manifest integrity).
+  - End-to-end CLI behavior checks (flags, determinism, constraints, manifest integrity, Zig parse backend invocation/default path).
 
 - `tests/unit/.gitkeep`
   - Placeholder for future unit tests.
