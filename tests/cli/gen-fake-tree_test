@@ -97,7 +97,41 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 6: Missing --seed errors -----
+	# ----- Test 6: Zig parse backend invokes helper command -----
+	(( tests++ ))
+	echo "Testing zig parse backend helper invocation..."
+
+	local zig_helper="$tmpdir/zig-parse-helper"
+	local zig_log="$tmpdir/zig-parse.log"
+	cat > "$zig_helper" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+printf '%s|%s\n' "$1" "$2" >> "$GEN_FAKE_TREE_ZIG_LOG"
+case "$1" in
+	seed) printf '42\n' ;;
+	size) printf '1024\n' ;;
+	*) exit 1 ;;
+esac
+EOF
+	chmod +x "$zig_helper"
+
+	local zig_backend_dir="$tmpdir/zig_backend"
+	local zig_backend_status=0
+	GEN_FAKE_TREE_PARSE_BACKEND=zig \
+	GEN_FAKE_TREE_ZIG_PARSE_CMD="$zig_helper" \
+	GEN_FAKE_TREE_ZIG_LOG="$zig_log" \
+	gen-fake-tree --seed 0x2A --path "$zig_backend_dir" --max-files 1 --max-size 1K --max-depth 1 >/dev/null 2>&1 || zig_backend_status=$?
+
+	if [ $zig_backend_status -eq 0 ] && \
+		grep -q '^seed|0x2A$' "$zig_log" 2>/dev/null && \
+		grep -q '^size|1K$' "$zig_log" 2>/dev/null; then
+		echo "✓ Zig parse backend helper invocation passed"
+	else
+		echo "✗ Zig parse backend helper invocation failed: status=$zig_backend_status" >&2
+		(( fails++ ))
+	fi
+
+	# ----- Test 7: Missing --seed errors -----
 	(( tests++ ))
 	echo "Testing missing --seed errors..."
 
@@ -112,7 +146,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 7: Missing --path errors -----
+	# ----- Test 8: Missing --path errors -----
 	(( tests++ ))
 	echo "Testing missing --path errors..."
 
@@ -127,7 +161,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 8: Determinism (same seed = identical output) -----
+	# ----- Test 9: Determinism (same seed = identical output) -----
 	(( tests++ ))
 	echo "Testing determinism (same seed, two runs)..."
 
@@ -149,7 +183,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 9: Different seeds produce different output -----
+	# ----- Test 10: Different seeds produce different output -----
 	(( tests++ ))
 	echo "Testing different seeds produce different output..."
 
@@ -168,7 +202,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 10: --max-files constraint -----
+	# ----- Test 11: --max-files constraint -----
 	(( tests++ ))
 	echo "Testing --max-files constraint..."
 
@@ -186,7 +220,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 11: --max-size constraint -----
+	# ----- Test 12: --max-size constraint -----
 	(( tests++ ))
 	echo "Testing --max-size constraint..."
 
@@ -211,7 +245,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 12: --max-depth constraint -----
+	# ----- Test 13: --max-depth constraint -----
 	(( tests++ ))
 	echo "Testing --max-depth constraint..."
 
@@ -235,7 +269,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 13: Files actually created -----
+	# ----- Test 14: Files actually created -----
 	(( tests++ ))
 	echo "Testing files were actually created..."
 
@@ -249,7 +283,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 14: Image file validity -----
+	# ----- Test 15: Image file validity -----
 	(( tests++ ))
 	echo "Testing image file validity..."
 
@@ -293,7 +327,7 @@ test_gen_fake_tree() {
 		echo "- Image validity test skipped (no images in this run)"
 	fi
 
-	# ----- Test 15: Manifest exists and is valid -----
+	# ----- Test 16: Manifest exists and is valid -----
 	(( tests++ ))
 	echo "Testing manifest exists and is valid..."
 
@@ -338,7 +372,7 @@ test_gen_fake_tree() {
 		(( fails++ ))
 	fi
 
-	# ----- Test 16: Manifest checksums are valid -----
+	# ----- Test 17: Manifest checksums are valid -----
 	(( tests++ ))
 	echo "Testing manifest xxh64 checksums..."
 

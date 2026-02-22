@@ -11,6 +11,7 @@
 - Emit a manifest with per-file size and xxh64.
 - Stay portable across Linux and macOS through a Nix-managed toolchain.
 - Migrate behavior incrementally to Zig core modules while preserving CLI parity.
+- Allow opt-in Zig-backed argument parsing paths while retaining Lua fallback safety.
 
 ## Terminology
 

@@ -5,7 +5,11 @@
 - `gen-fake-tree`
   - LuaJIT CLI.
   - Implements seed parsing, PCG32 PRNG, file/dir planning, content generation, xxh64 hashing, manifest writing, and CLI arg handling.
+  - Supports optional Zig-backed parse backend for `--seed` and `--max-size` via `GEN_FAKE_TREE_PARSE_BACKEND=zig` (`GEN_FAKE_TREE_ZIG_PARSE_CMD` override), with Lua fallback.
   - `--test` runs colocated test scripts with repo/local-path-first resolution.
+
+- `gen-fake-tree-zig-parse`
+  - Bash entrypoint that runs Zig parse bridge (`src/zig_parse_bridge.zig`) for `seed`/`size` parsing.
 
 - `test`
   - Bash aggregate test runner.
@@ -75,3 +79,6 @@
   - Exposes reusable primitives `trimAsciiWhitespace`, `isDecimalDigits`, and `isHexDigits`.
   - Exposes deterministic formatting utility `u64ToHexLower` (Lua-parity `0x` lowercase hex output).
   - Exposes typed error sets `ParseSizeError` and `ParseSeedError`.
+
+- `src/zig_parse_bridge.zig`
+  - Small Zig CLI bridge that parses `seed` or `size` input via `src/core.zig` and emits decimal output for Lua consumption.

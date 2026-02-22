@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+
+zig run \
+	--dep core \
+	-Mmain="$root/src/zig_parse_bridge.zig" \
+	-Mcore="$root/src/core.zig" \
+	-- "$@"

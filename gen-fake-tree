@@ -163,6 +163,14 @@ local function exec_status(cmd)
 	return 1
 end
 
+local function close_status(handle)
+	local ok, reason, code = handle:close()
+	if type(ok) == "number" then return ok end
+	if ok == true then return 0 end
+	if reason == "exit" and type(code) == "number" then return code end
+	return 1
+end
+
 local function resolve_executable_path()
 	local script_path = argv[0] or ""
 	if script_path:match("/") then
@@ -185,6 +193,31 @@ end
 
 local function trim(s)
 	return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function parse_backend_mode()
+	local mode = trim(os.getenv("GEN_FAKE_TREE_PARSE_BACKEND") or "")
+	if mode == "" then return "lua" end
+	return mode:lower()
+end
+
+local function zig_parse_command()
+	local cmd = trim(os.getenv("GEN_FAKE_TREE_ZIG_PARSE_CMD") or "")
+	if cmd ~= "" then return cmd end
+	return "gen-fake-tree-zig-parse"
+end
+
+local function parse_with_zig(mode, input_value)
+	local cmd = zig_parse_command() .. " " .. shell_quote(mode) .. " " .. shell_quote(tostring(input_value or ""))
+	local pipe = io.popen(cmd .. " 2>/dev/null", "r")
+	if not pipe then return nil end
+	local output = pipe:read("*a") or ""
+	if close_status(pipe) ~= 0 then
+		return nil
+	end
+	local parsed = trim(output)
+	if parsed == "" then return nil end
+	return parsed
 end
 
 local function format_size(bytes)
@@ -236,6 +269,19 @@ local function parse_seed(seed_str)
 		return parse_uint64_hex(seed)
 	end
 	return parse_uint64_dec(seed)
+end
+
+local function parse_seed_with_backend(seed_str)
+	if parse_backend_mode() == "zig" then
+		local zig_output = parse_with_zig("seed", seed_str)
+		if zig_output then
+			local zig_seed = parse_uint64_dec(zig_output)
+			if zig_seed then
+				return zig_seed
+			end
+		end
+	end
+	return parse_seed(seed_str)
 end
 
 local function u64_to_hex(value)
@@ -326,6 +372,19 @@ local function parse_size(s)
 	else
 		return math.floor(num)
 	end
+end
+
+local function parse_size_with_backend(s)
+	if parse_backend_mode() == "zig" then
+		local zig_output = parse_with_zig("size", s)
+		if zig_output then
+			local zig_size = tonumber(zig_output)
+			if zig_size then
+				return math.floor(zig_size)
+			end
+		end
+	end
+	return parse_size(s)
 end
 
 -- ===== Dictionary =====
@@ -1163,7 +1222,7 @@ local function parse_args()
 				os.exit(1)
 			end
 			options.seed_str = argv[i]
-			options.seed = parse_seed(argv[i])
+			options.seed = parse_seed_with_backend(argv[i])
 			if not options.seed then
 				stderr_write("Error: invalid seed value: " .. argv[i] .. "\n")
 				os.exit(1)
@@ -1203,7 +1262,7 @@ local function parse_args()
 				stderr_write("Error: --max-size requires a value\n")
 				os.exit(1)
 			end
-			options.max_size = parse_size(argv[i])
+			options.max_size = parse_size_with_backend(argv[i])
 			if not options.max_size or options.max_size < 1 then
 				stderr_write("Error: --max-size must be a positive value (e.g., 100K, 10M, 1G)\n")
 				os.exit(1)
