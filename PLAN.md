@@ -1,5 +1,6 @@
 # Plan
 
+- [x] Port name and directory planning core to Zig (`generateFilename`, `generateDirname`, `planDirectoryStructure`) with Lua-reference parity tests. (completed 2026-02-22 08:37 EST)
 - [x] Port PCG32 core (`nextU32`, `range`, `uniform`) to Zig with Lua-reference parity vectors. (completed 2026-02-22 08:31 EST)
 - [x] Add Lua-vs-Zig parse parity integration harness over a seed/size matrix and include it in `./test`. (completed 2026-02-22 08:19 EST)
 - [x] Add CLI coverage for default `gen-fake-tree-zig-parse` path and package/install a compiled helper binary with flake package checks. (completed 2026-02-22 01:14 EST)

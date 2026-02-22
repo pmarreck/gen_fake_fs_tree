@@ -200,3 +200,142 @@ pub const Pcg32 = struct {
 		return @as(f64, @floatFromInt(self.nextU32())) / 4294967296.0;
 	}
 };
+
+pub const NamePlanner = struct {
+	const name_separators = [_][]const u8{ " ", "_", "-", "." };
+	const dir_separators = [_][]const u8{ "_", "-" };
+
+	allocator: std.mem.Allocator,
+	rng: *Pcg32,
+	words: []const []const u8,
+
+	pub fn init(allocator: std.mem.Allocator, rng: *Pcg32, words: []const []const u8) NamePlanner {
+		return .{
+			.allocator = allocator,
+			.rng = rng,
+			.words = words,
+		};
+	}
+
+	fn randomWord(self: *NamePlanner) []const u8 {
+		if (self.words.len == 0) {
+			return "";
+		}
+		const idx: usize = @intCast(self.rng.range(0, @intCast(self.words.len - 1)));
+		return self.words[idx];
+	}
+
+	pub fn generateFilename(self: *NamePlanner) ![]u8 {
+		var picked_words: std.ArrayListUnmanaged([]const u8) = .{};
+		defer picked_words.deinit(self.allocator);
+
+		const word_count: u32 = self.rng.range(1, 6);
+		var w: u32 = 0;
+		while (w < word_count) : (w += 1) {
+			try picked_words.append(self.allocator, self.randomWord());
+		}
+
+		var out: std.ArrayListUnmanaged(u8) = .{};
+		defer out.deinit(self.allocator);
+
+		if (picked_words.items.len > 0) {
+			try out.appendSlice(self.allocator, picked_words.items[0]);
+		}
+
+		var i: usize = 1;
+		while (i < picked_words.items.len) : (i += 1) {
+			const sep_idx: usize = @intCast(self.rng.range(0, name_separators.len - 1));
+			try out.appendSlice(self.allocator, name_separators[sep_idx]);
+			try out.appendSlice(self.allocator, picked_words.items[i]);
+		}
+		return out.toOwnedSlice(self.allocator);
+	}
+
+	pub fn generateDirname(self: *NamePlanner) ![]u8 {
+		var picked_words: std.ArrayListUnmanaged([]const u8) = .{};
+		defer picked_words.deinit(self.allocator);
+
+		const word_count: u32 = self.rng.range(1, 3);
+		var w: u32 = 0;
+		while (w < word_count) : (w += 1) {
+			try picked_words.append(self.allocator, self.randomWord());
+		}
+
+		var out: std.ArrayListUnmanaged(u8) = .{};
+		defer out.deinit(self.allocator);
+
+		if (picked_words.items.len > 0) {
+			const word = picked_words.items[0];
+			for (word) |ch| {
+				try out.append(self.allocator, std.ascii.toLower(ch));
+			}
+		}
+
+		var i: usize = 1;
+		while (i < picked_words.items.len) : (i += 1) {
+			const sep_idx: usize = @intCast(self.rng.range(0, dir_separators.len - 1));
+			try out.appendSlice(self.allocator, dir_separators[sep_idx]);
+			const word = picked_words.items[i];
+			for (word) |ch| {
+				try out.append(self.allocator, std.ascii.toLower(ch));
+			}
+		}
+		return out.toOwnedSlice(self.allocator);
+	}
+
+	fn pathDepth(path: []const u8) u32 {
+		if (path.len == 0) {
+			return 0;
+		}
+		var slash_count: u32 = 0;
+		for (path) |ch| {
+			if (ch == '/') slash_count += 1;
+		}
+		return slash_count + 1;
+	}
+
+	pub fn planDirectoryStructure(self: *NamePlanner, max_depth: u32) ![][]u8 {
+		var dirs: std.ArrayListUnmanaged([]u8) = .{};
+		errdefer {
+			for (dirs.items) |path| {
+				self.allocator.free(path);
+			}
+			dirs.deinit(self.allocator);
+		}
+
+		try dirs.append(self.allocator, try self.allocator.dupe(u8, ""));
+
+		const upper: u32 = @max(3, max_depth * 3);
+		const num_dirs: u32 = self.rng.range(2, upper);
+		var i: u32 = 0;
+		while (i < num_dirs) : (i += 1) {
+			const parent_idx: usize = @intCast(self.rng.range(0, @intCast(dirs.items.len - 1)));
+			const parent = dirs.items[parent_idx];
+			const parent_depth = pathDepth(parent);
+
+			if (parent_depth < max_depth) {
+				const dirname = try self.generateDirname();
+				errdefer self.allocator.free(dirname);
+
+				var full_path: []u8 = undefined;
+				if (parent.len == 0) {
+					full_path = dirname;
+				} else {
+					full_path = try std.fmt.allocPrint(self.allocator, "{s}/{s}", .{ parent, dirname });
+					self.allocator.free(dirname);
+				}
+
+				try dirs.append(self.allocator, full_path);
+			}
+		}
+
+		return dirs.toOwnedSlice(self.allocator);
+	}
+
+	pub fn freeOwnedStrings(self: *NamePlanner, values: [][]u8) void {
+		for (values) |value| {
+			self.allocator.free(value);
+		}
+		self.allocator.free(values);
+	}
+};

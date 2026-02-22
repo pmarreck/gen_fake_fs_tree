@@ -61,7 +61,7 @@
   - Bash wrapper that runs Zig unit tests for core modules.
 
 - `tests/unit/zig_core_tests.zig`
-  - Parity-oriented unit tests for Zig core behavior (`parseSize`, `parseSeed`, `u64ToHexLower`, and PCG32 sequences/distributions).
+  - Parity-oriented unit tests for Zig core behavior (`parseSize`, `parseSeed`, `u64ToHexLower`, PCG32 sequences/distributions, and name/directory planning paths).
 
 - `tests/cli/gen-fake-tree_test`
   - End-to-end CLI behavior checks (flags, determinism, constraints, manifest integrity, Zig parse backend invocation/default path).
@@ -83,6 +83,7 @@
   - Exposes reusable primitives `trimAsciiWhitespace`, `isDecimalDigits`, and `isHexDigits`.
   - Exposes deterministic formatting utility `u64ToHexLower` (Lua-parity `0x` lowercase hex output).
   - Exposes deterministic `Pcg32` RNG with `nextU32`, bounded `range`, and `uniform` methods validated against Lua reference vectors.
+  - Exposes `NamePlanner` for deterministic filename generation, dirname generation, and directory-structure planning with owned-string lifecycle helpers.
   - Exposes typed error sets `ParseSizeError` and `ParseSeedError`.
 
 - `src/zig_parse_bridge.zig`

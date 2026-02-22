@@ -96,3 +96,66 @@ test "Pcg32 uniform matches Lua reference values" {
 		try std.testing.expectApproxEqAbs(want, got, 1e-15);
 	}
 }
+
+test "NamePlanner generateFilename matches Lua reference sequence" {
+	var rng = core.Pcg32.init(0xDEADBEEF);
+	const words = [_][]const u8{ "Alpha", "Beta", "Gamma", "Delta" };
+	var planner = core.NamePlanner.init(std.testing.allocator, &rng, &words);
+
+	const expected = [_][]const u8{
+		"Delta_Gamma",
+		"Delta-Delta",
+		"Gamma Alpha_Gamma.Delta Delta",
+		"Beta",
+		"Alpha.Delta",
+	};
+
+	for (expected) |want| {
+		const got = try planner.generateFilename();
+		defer std.testing.allocator.free(got);
+		try std.testing.expectEqualStrings(want, got);
+	}
+}
+
+test "NamePlanner generateDirname matches Lua reference sequence" {
+	var rng = core.Pcg32.init(0xDEADBEEF);
+	const words = [_][]const u8{ "Alpha", "Beta", "Gamma", "Delta" };
+	var planner = core.NamePlanner.init(std.testing.allocator, &rng, &words);
+
+	const expected = [_][]const u8{
+		"delta-gamma",
+		"delta_delta",
+		"gamma_alpha",
+		"delta",
+		"beta_delta",
+	};
+
+	for (expected) |want| {
+		const got = try planner.generateDirname();
+		defer std.testing.allocator.free(got);
+		try std.testing.expectEqualStrings(want, got);
+	}
+}
+
+test "NamePlanner planDirectoryStructure matches Lua reference paths" {
+	var rng = core.Pcg32.init(0xDEADBEEF);
+	const words = [_][]const u8{ "Alpha", "Beta", "Gamma", "Delta" };
+	var planner = core.NamePlanner.init(std.testing.allocator, &rng, &words);
+
+	const dirs = try planner.planDirectoryStructure(3);
+	defer planner.freeOwnedStrings(dirs);
+
+	const expected = [_][]const u8{
+		"",
+		"gamma-beta-delta",
+		"gamma_alpha",
+		"alpha",
+		"gamma-beta-delta/alpha",
+		"gamma_alpha/beta-alpha-delta",
+	};
+
+	try std.testing.expectEqual(expected.len, dirs.len);
+	for (expected, 0..) |want, idx| {
+		try std.testing.expectEqualStrings(want, dirs[idx]);
+	}
+}
