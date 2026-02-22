@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "No fuzz suite yet. Add tests/fuzz and wire this script when ready."

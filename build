@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+run_tests=0
+debug_mode=0
+
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--test)
+			run_tests=1
+			;;
+		--debug)
+			debug_mode=1
+			;;
+		*)
+			echo "Unknown option: $1" >&2
+			echo "Usage: ./build [--test] [--debug]" >&2
+			exit 1
+			;;
+	esac
+	shift
+done
+
+if [ $debug_mode -eq 1 ]; then
+	printf '\033[33mDEBUG BUILD REQUESTED (script project; no debug/release compiler mode applies)\033[0m\n' >&2
+fi
+
+nix build .#default
+
+if [ $run_tests -eq 1 ]; then
+	nix develop -c ./test
+fi

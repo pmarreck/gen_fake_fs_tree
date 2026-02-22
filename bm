@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "No benchmark suite yet. Add tests/benchmark and wire hyperfine runs here."

@@ -1,0 +1,62 @@
+# Code Minimap
+
+## Root
+
+- `gen-fake-tree`
+  - LuaJIT CLI.
+  - Implements seed parsing, PCG32 PRNG, file/dir planning, content generation, xxh64 hashing, manifest writing, and CLI arg handling.
+  - `--test` runs colocated test scripts with repo/local-path-first resolution.
+
+- `test`
+  - Bash aggregate test runner.
+  - Discovers `_test` scripts under `tests/unit`, `tests/integration`, and `tests/cli` and returns aggregated failure code.
+
+- `build`
+  - Bash build entrypoint.
+  - Runs `nix build .#default`; optional `--test` runs `nix develop -c ./test`.
+
+- `bm`
+  - Placeholder benchmark runner entrypoint.
+
+- `fuzz`
+  - Placeholder fuzz runner entrypoint.
+
+- `flake.nix`
+  - Defines package, app, dev shell, and `checks.test` across Linux/macOS systems.
+
+- `flake.lock`
+  - Pins flake inputs (`nixpkgs`, `flake-utils`, `systems`) for reproducible CI and local dev environments.
+
+- `.garnix.yml`
+  - Garnix attribute list to build/check on Linux/macOS architectures.
+
+- `.github/workflows/ci.yml`
+  - GitHub Actions workflow running flake checks, tests, and build on ubuntu/macos.
+
+- `README.md`
+  - Usage quick-start and layout summary.
+
+- `PROJECT_OVERVIEW.md`
+  - High-level product goals and terms.
+
+- `RULES.md`
+  - Repo guardrails.
+
+- `PLAN.md`
+  - Current work checklist and status.
+
+## Data
+
+- `data/dictionary.txt`
+  - Wordlist used for deterministic names and text/source content generation.
+
+## Tests
+
+- `tests/cli/gen-fake-tree_test`
+  - End-to-end CLI behavior checks (flags, determinism, constraints, manifest integrity).
+
+- `tests/unit/.gitkeep`
+  - Placeholder for future unit tests.
+
+- `tests/integration/.gitkeep`
+  - Placeholder for future integration tests.

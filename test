@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -u
+
+root="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+export PATH="$root:$PATH"
+
+fails=0
+tests=0
+
+run_test_file() {
+	local test_file="$1"
+	(( tests++ ))
+	echo "[test] $test_file"
+	"$test_file"
+	local rc=$?
+	if [ $rc -ne 0 ]; then
+		fails=$((fails + rc))
+	fi
+}
+
+run_test_dir() {
+	local dir="$1"
+	if [ ! -d "$dir" ]; then
+		return 0
+	fi
+	while IFS= read -r test_file; do
+		run_test_file "$test_file"
+	done < <(find "$dir" -type f -name '*_test' | sort)
+}
+
+run_test_dir "$root/tests/unit"
+run_test_dir "$root/tests/integration"
+run_test_dir "$root/tests/cli"
+
+if [ $tests -eq 0 ]; then
+	echo "No tests found under tests/" >&2
+	exit 1
+fi
+
+if [ $fails -gt 0 ]; then
+	echo "Test suite failed: aggregated exit code $fails" >&2
+	exit "$fails"
+fi
+
+echo "All test suites passed ($tests files)"

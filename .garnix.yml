@@ -1,0 +1,6 @@
+builds:
+  include:
+    - "checks.x86_64-linux.test"
+    - "checks.aarch64-linux.test"
+    - "checks.x86_64-darwin.test"
+    - "checks.aarch64-darwin.test"

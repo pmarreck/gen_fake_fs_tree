@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: ["yolo"]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@v19
+
+      - name: Flake checks
+        run: nix flake check
+
+      - name: Test runner
+        run: nix develop -c ./test
+
+      - name: Build package
+        run: nix develop -c ./build
