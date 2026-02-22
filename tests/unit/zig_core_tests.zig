@@ -53,3 +53,46 @@ test "digit classifier helpers classify sets, not single examples" {
 	try std.testing.expect(!core.isHexDigits("12xz"));
 	try std.testing.expect(!core.isHexDigits(""));
 }
+
+test "Pcg32 nextU32 matches Lua reference sequence" {
+	var rng = core.Pcg32.init(0xDEADBEEF);
+	const expected = [_]u32{
+		3283094731,
+		3888927911,
+		550695258,
+		2525947613,
+		3520233979,
+		402179199,
+		2660933755,
+		1358519106,
+	};
+	for (expected) |want| {
+		try std.testing.expectEqual(want, rng.nextU32());
+	}
+}
+
+test "Pcg32 range matches Lua reference sequence" {
+	var rng = core.Pcg32.init(0xDEADBEEF);
+	const expected = [_]u32{
+		6, 16, 8, 13, 9, 14, 15, 11,
+	};
+	for (expected) |want| {
+		try std.testing.expectEqual(want, rng.range(5, 19));
+	}
+}
+
+test "Pcg32 uniform matches Lua reference values" {
+	var rng = core.Pcg32.init(0xDEADBEEF);
+	const expected = [_]f64{
+		0.76440505939535797,
+		0.90546158864162862,
+		0.1282187313772738,
+		0.58811800857074559,
+		0.81961834314279258,
+		0.093639641767367721,
+	};
+	for (expected) |want| {
+		const got = rng.uniform();
+		try std.testing.expectApproxEqAbs(want, got, 1e-15);
+	}
+}

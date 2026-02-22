@@ -1,5 +1,6 @@
 # Plan
 
+- [x] Port PCG32 core (`nextU32`, `range`, `uniform`) to Zig with Lua-reference parity vectors. (completed 2026-02-22 08:31 EST)
 - [x] Add Lua-vs-Zig parse parity integration harness over a seed/size matrix and include it in `./test`. (completed 2026-02-22 08:19 EST)
 - [x] Add CLI coverage for default `gen-fake-tree-zig-parse` path and package/install a compiled helper binary with flake package checks. (completed 2026-02-22 01:14 EST)
 - [x] Route `--seed` and `--max-size` through optional Zig parse backend (`GEN_FAKE_TREE_PARSE_BACKEND=zig`) with Lua fallback, covered by CLI tests. (completed 2026-02-22 01:06 EST)

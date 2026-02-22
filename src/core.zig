@@ -151,3 +151,52 @@ pub fn parseSeed(input: []const u8) ParseSeedError!u64 {
 pub fn u64ToHexLower(value: u64, buffer: *[18]u8) []const u8 {
 	return std.fmt.bufPrint(buffer, "0x{x}", .{value}) catch unreachable;
 }
+
+pub const Pcg32 = struct {
+	const default_inc: u64 = 1442695040888963407;
+	const multiplier: u64 = 6364136223846793005;
+
+	state: u64,
+	inc: u64,
+
+	pub fn init(seed: u64) Pcg32 {
+		var self = Pcg32{
+			.state = 0,
+			.inc = default_inc,
+		};
+		_ = self.nextU32();
+		self.state +%= seed;
+		_ = self.nextU32();
+		return self;
+	}
+
+	pub fn nextU32(self: *Pcg32) u32 {
+		const old = self.state;
+		self.state = old *% multiplier +% self.inc;
+		const xorshifted: u32 = @truncate(((old >> 18) ^ old) >> 27);
+		const rot: u5 = @truncate(old >> 59);
+		const left_rot: u5 = (0 -% rot) & 31;
+		return (xorshifted >> rot) | (xorshifted << left_rot);
+	}
+
+	pub fn range(self: *Pcg32, start_value: u32, end_value: u32) u32 {
+		const range_size: u64 = @as(u64, end_value) - @as(u64, start_value) + 1;
+		if (range_size <= 1) {
+			return start_value;
+		}
+
+		const full_u32_space: u64 = 4294967296;
+		const bound: u64 = full_u32_space - (full_u32_space % range_size);
+
+		while (true) {
+			const r: u64 = self.nextU32();
+			if (r < bound) {
+				return start_value + @as(u32, @intCast(r % range_size));
+			}
+		}
+	}
+
+	pub fn uniform(self: *Pcg32) f64 {
+		return @as(f64, @floatFromInt(self.nextU32())) / 4294967296.0;
+	}
+};
