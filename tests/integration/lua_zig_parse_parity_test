@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -u
+
+# Recursive --test guard
+if [ "${GEN_FAKE_TREE_TEST_DEPTH:-0}" = "1" ]; then
+	exit 0
+fi
+
+test_lua_zig_parse_parity() {
+	local fails=0
+	local tests=0
+	local tmpdir
+	tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/gen-fake-tree-parity-test.XXXXXX")
+	if [ ! -d "$tmpdir" ]; then
+		echo "✗ Failed to create temp dir for parity tests" >&2
+		return 1
+	fi
+	trap "if [ -d \"$tmpdir\" ]; then mv \"$tmpdir\" \"$HOME/.Trash/\" 2>/dev/null || true; fi" EXIT
+
+	echo "Testing Lua default vs Zig parse backend parity..."
+	echo "==============================================="
+
+	local case_file="$tmpdir/cases.tsv"
+	cat > "$case_file" <<'CASES'
+42	1K
+0x2A	2048
+deadBEEF	1.5K
+17	2M
+CASES
+
+	while IFS=$'\t' read -r seed max_size; do
+		(( tests++ ))
+		echo "Parity case $tests: seed='$seed' max_size='$max_size'"
+
+		local case_dir="$tmpdir/case_$tests"
+		local lua_dir="$case_dir/lua"
+		local zig_dir="$case_dir/zig"
+		mkdir -p "$lua_dir" "$zig_dir"
+
+		local lua_status=0
+		local zig_status=0
+		gen-fake-tree --seed "$seed" --path "$lua_dir" --max-files 8 --max-size "$max_size" --max-depth 3 >/dev/null 2>&1 || lua_status=$?
+		GEN_FAKE_TREE_PARSE_BACKEND=zig gen-fake-tree --seed "$seed" --path "$zig_dir" --max-files 8 --max-size "$max_size" --max-depth 3 >/dev/null 2>&1 || zig_status=$?
+
+		if [ $lua_status -ne 0 ] || [ $zig_status -ne 0 ]; then
+			echo "✗ Parity case $tests failed: lua_status=$lua_status zig_status=$zig_status" >&2
+			(( fails++ ))
+			continue
+		fi
+
+		local diff_output
+		diff_output=$(diff -r "$lua_dir" "$zig_dir" 2>&1)
+		if [ -z "$diff_output" ]; then
+			echo "✓ Parity case $tests passed"
+		else
+			echo "✗ Parity case $tests failed: output trees differ" >&2
+			echo "  diff output (first 8 lines):" >&2
+			echo "$diff_output" | head -8 >&2
+			(( fails++ ))
+		fi
+	done < "$case_file"
+
+	echo ""
+	echo "==============================================="
+	if [ $fails -gt 0 ]; then
+		echo "Lua/Zig parity test FAILED: $fails of $tests cases failed" >&2
+		return $fails
+	fi
+	echo "Lua/Zig parity test PASSED: All $tests cases passed"
+	return 0
+}
+
+if ! (return 0 2>/dev/null); then
+	test_lua_zig_parse_parity
+	exit $?
+fi

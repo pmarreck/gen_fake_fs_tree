@@ -70,7 +70,10 @@
   - Placeholder for future unit tests.
 
 - `tests/integration/.gitkeep`
-  - Placeholder for future integration tests.
+  - Keeps the integration test directory tracked when minimal checkouts omit additional files.
+
+- `tests/integration/lua_zig_parse_parity_test`
+  - Integration parity harness that compares full generated trees between Lua-default mode and Zig-parse mode across a deterministic seed/size matrix.
 
 ## Zig Core
 
