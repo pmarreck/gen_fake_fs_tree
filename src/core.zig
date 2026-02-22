@@ -204,6 +204,32 @@ pub const Pcg32 = struct {
 pub const NamePlanner = struct {
 	const name_separators = [_][]const u8{ " ", "_", "-", "." };
 	const dir_separators = [_][]const u8{ "_", "-" };
+	const text_extensions = [_][]const u8{ ".txt", ".md", ".log", ".csv", ".json", ".xml", ".html", ".yaml", ".ini", ".cfg" };
+	const binary_extensions = [_][]const u8{ ".bin", ".dat", ".db", ".raw" };
+	const image_extensions = [_][]const u8{ ".png", ".jxl" };
+	const source_extensions = [_][]const u8{ ".c", ".h", ".lua", ".sh", ".js", ".rb", ".go", ".rs" };
+	const low_entropy_extensions = [_][]const u8{ ".bin", ".dat", ".log", ".bak" };
+
+	const FileCategory = struct {
+		name: []const u8,
+		weight: u32,
+		extensions: []const []const u8,
+	};
+
+	const file_categories = [_]FileCategory{
+		.{ .name = "text", .weight = 30, .extensions = &text_extensions },
+		.{ .name = "binary", .weight = 20, .extensions = &binary_extensions },
+		.{ .name = "image", .weight = 15, .extensions = &image_extensions },
+		.{ .name = "source", .weight = 25, .extensions = &source_extensions },
+		.{ .name = "low_entropy", .weight = 10, .extensions = &low_entropy_extensions },
+	};
+
+	pub const FileSpec = struct {
+		path: []u8,
+		category: []const u8,
+		extension: []const u8,
+		target_size: u64,
+	};
 
 	allocator: std.mem.Allocator,
 	rng: *Pcg32,
@@ -332,10 +358,110 @@ pub const NamePlanner = struct {
 		return dirs.toOwnedSlice(self.allocator);
 	}
 
+	fn pickCategory(self: *NamePlanner) *const FileCategory {
+		var total: u32 = 0;
+		for (file_categories) |cat| {
+			total += cat.weight;
+		}
+
+		const pick = self.rng.range(1, total);
+		var cumulative: u32 = 0;
+		for (&file_categories) |*cat| {
+			cumulative += cat.weight;
+			if (pick <= cumulative) {
+				return cat;
+			}
+		}
+		return &file_categories[0];
+	}
+
+	fn pickExtension(self: *NamePlanner, cat: *const FileCategory) []const u8 {
+		const idx: usize = @intCast(self.rng.range(0, @intCast(cat.extensions.len - 1)));
+		return cat.extensions[idx];
+	}
+
+	fn normalRandomFloat(self: *NamePlanner, mean: f64, stddev: f64) f64 {
+		var uniform_a = self.rng.uniform();
+		const uniform_b = self.rng.uniform();
+		if (uniform_a < 0.000001) {
+			uniform_a = 0.000001;
+		}
+		const z0 = @sqrt(-2.0 * @log(uniform_a)) * @cos(2.0 * std.math.pi * uniform_b);
+		return mean + z0 * stddev;
+	}
+
+	fn lognormalRandom(self: *NamePlanner, mu: f64, sigma: f64) f64 {
+		return @exp(self.normalRandomFloat(mu, sigma));
+	}
+
+	pub fn planFiles(self: *NamePlanner, dirs: []const []const u8, max_files: u32, max_size: u64) ![]FileSpec {
+		if (dirs.len == 0) {
+			return error.NoDirectories;
+		}
+
+		var files: std.ArrayListUnmanaged(FileSpec) = .{};
+		errdefer {
+			for (files.items) |spec| {
+				self.allocator.free(spec.path);
+			}
+			files.deinit(self.allocator);
+		}
+
+		var planned_size: u64 = 0;
+		var i: u32 = 0;
+		while (i < max_files) : (i += 1) {
+			const dir_idx: usize = @intCast(self.rng.range(0, @intCast(dirs.len - 1)));
+			const dir = dirs[dir_idx];
+
+			const cat = self.pickCategory();
+			const ext = self.pickExtension(cat);
+
+			const basename = try self.generateFilename();
+			defer self.allocator.free(basename);
+			const filename = try std.fmt.allocPrint(self.allocator, "{s}{s}", .{ basename, ext });
+			defer self.allocator.free(filename);
+
+			const raw_size = self.lognormalRandom(8.0, 2.0);
+			var target_size: u64 = @as(u64, @intFromFloat(@max(1.0, @floor(raw_size))));
+
+			const remaining = max_size - planned_size;
+			if (remaining <= 0) break;
+			if (target_size > remaining) {
+				target_size = remaining;
+			}
+
+			const path = if (dir.len == 0)
+				try self.allocator.dupe(u8, filename)
+			else
+				try std.fmt.allocPrint(self.allocator, "{s}/{s}", .{ dir, filename });
+
+			try files.append(self.allocator, .{
+				.path = path,
+				.category = cat.name,
+				.extension = ext,
+				.target_size = target_size,
+			});
+
+			planned_size += target_size;
+			if (planned_size >= max_size) {
+				break;
+			}
+		}
+
+		return files.toOwnedSlice(self.allocator);
+	}
+
 	pub fn freeOwnedStrings(self: *NamePlanner, values: [][]u8) void {
 		for (values) |value| {
 			self.allocator.free(value);
 		}
 		self.allocator.free(values);
+	}
+
+	pub fn freeFileSpecs(self: *NamePlanner, specs: []FileSpec) void {
+		for (specs) |spec| {
+			self.allocator.free(spec.path);
+		}
+		self.allocator.free(specs);
 	}
 };

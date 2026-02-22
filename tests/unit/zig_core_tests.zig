@@ -159,3 +159,35 @@ test "NamePlanner planDirectoryStructure matches Lua reference paths" {
 		try std.testing.expectEqualStrings(want, dirs[idx]);
 	}
 }
+
+test "NamePlanner planFiles matches Lua reference specs" {
+	var rng = core.Pcg32.init(0xDEADBEEF);
+	const words = [_][]const u8{ "Alpha", "Beta", "Gamma", "Delta" };
+	var planner = core.NamePlanner.init(std.testing.allocator, &rng, &words);
+	const dirs = [_][]const u8{ "", "alpha", "gamma_alpha", "gamma-beta-delta/alpha" };
+
+	const specs = try planner.planFiles(&dirs, 6, 50000);
+	defer planner.freeFileSpecs(specs);
+
+	const expected = [_]struct {
+		path: []const u8,
+		category: []const u8,
+		extension: []const u8,
+		target_size: u64,
+	}{
+		.{ .path = "gamma-beta-delta/alpha/Delta Delta-Delta.Gamma.Gamma Gamma.ini", .category = "text", .extension = ".ini", .target_size = 1594 },
+		.{ .path = "Alpha.Delta.jxl", .category = "image", .extension = ".jxl", .target_size = 34748 },
+		.{ .path = "Alpha Alpha_Delta.Alpha Alpha Delta.rs", .category = "source", .extension = ".rs", .target_size = 1137 },
+		.{ .path = "Beta.Delta-Gamma Alpha.bin", .category = "binary", .extension = ".bin", .target_size = 37 },
+		.{ .path = "gamma-beta-delta/alpha/Beta_Alpha-Delta-Beta.dat", .category = "low_entropy", .extension = ".dat", .target_size = 1997 },
+		.{ .path = "Alpha Gamma-Gamma.log", .category = "low_entropy", .extension = ".log", .target_size = 564 },
+	};
+
+	try std.testing.expectEqual(expected.len, specs.len);
+	for (expected, 0..) |want, idx| {
+		try std.testing.expectEqualStrings(want.path, specs[idx].path);
+		try std.testing.expectEqualStrings(want.category, specs[idx].category);
+		try std.testing.expectEqualStrings(want.extension, specs[idx].extension);
+		try std.testing.expectEqual(want.target_size, specs[idx].target_size);
+	}
+}
