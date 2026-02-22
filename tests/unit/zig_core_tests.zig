@@ -12,3 +12,18 @@ test "parseSize rejects invalid values" {
 	try std.testing.expectError(core.ParseSizeError.Invalid, core.parseSize("abc"));
 	try std.testing.expectError(core.ParseSizeError.Invalid, core.parseSize("-3"));
 }
+
+test "parseSeed parses decimal and hex inputs" {
+	try std.testing.expectEqual(@as(u64, 42), try core.parseSeed("42"));
+	try std.testing.expectEqual(@as(u64, 42), try core.parseSeed("0x2a"));
+	try std.testing.expectEqual(@as(u64, 3735928559), try core.parseSeed("deadBEEF"));
+	try std.testing.expectEqual(@as(u64, 17), try core.parseSeed(" \t17\n"));
+}
+
+test "parseSeed rejects invalid inputs" {
+	try std.testing.expectError(core.ParseSeedError.Invalid, core.parseSeed(""));
+	try std.testing.expectError(core.ParseSeedError.Invalid, core.parseSeed(" "));
+	try std.testing.expectError(core.ParseSeedError.Invalid, core.parseSeed("0x"));
+	try std.testing.expectError(core.ParseSeedError.Invalid, core.parseSeed("0xgg"));
+	try std.testing.expectError(core.ParseSeedError.Invalid, core.parseSeed("12xz"));
+}

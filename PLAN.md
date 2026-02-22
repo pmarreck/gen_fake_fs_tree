@@ -1,5 +1,6 @@
 # Plan
 
+- [x] Add Zig `parseSeed` core behavior with failing-first parity tests (decimal, 0x-hex, bare-hex, invalid input). (completed 2026-02-22 00:35 EST)
 - [x] Add first Zig core module with parity behavior (`parseSize`) behind tests, keeping LuaJIT CLI unchanged. (completed 2026-02-22 00:31 EST)
 - [x] Wire Zig unit tests into `./test` and flake check inputs. (completed 2026-02-22 00:31 EST)
 - [x] Document the hybrid LuaJIT+Zig architecture in `CODE_MINIMAP.md` and `PROJECT_OVERVIEW.md`. (completed 2026-02-22 00:31 EST)

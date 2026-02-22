@@ -71,4 +71,5 @@
 
 - `src/core.zig`
   - Initial Zig core module.
-  - Exposes deterministic parsing utility `parseSize` and typed error set `ParseSizeError`.
+  - Exposes deterministic parsing utilities `parseSize` and `parseSeed`.
+  - Exposes typed error sets `ParseSizeError` and `ParseSeedError`.
