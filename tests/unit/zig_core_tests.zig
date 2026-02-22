@@ -27,3 +27,12 @@ test "parseSeed rejects invalid inputs" {
 	try std.testing.expectError(core.ParseSeedError.Invalid, core.parseSeed("0xgg"));
 	try std.testing.expectError(core.ParseSeedError.Invalid, core.parseSeed("12xz"));
 }
+
+test "u64ToHexLower matches Lua formatting" {
+	var buf: [18]u8 = undefined;
+
+	try std.testing.expectEqualStrings("0x0", core.u64ToHexLower(0, &buf));
+	try std.testing.expectEqualStrings("0x2a", core.u64ToHexLower(42, &buf));
+	try std.testing.expectEqualStrings("0xdeadbeef", core.u64ToHexLower(0xDEADBEEF, &buf));
+	try std.testing.expectEqualStrings("0xffffffffffffffff", core.u64ToHexLower(std.math.maxInt(u64), &buf));
+}

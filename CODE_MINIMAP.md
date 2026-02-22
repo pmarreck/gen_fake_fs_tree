@@ -56,7 +56,7 @@
   - Bash wrapper that runs Zig unit tests for core modules.
 
 - `tests/unit/zig_core_tests.zig`
-  - Parity-oriented unit tests for Zig core behavior (`parseSize`).
+  - Parity-oriented unit tests for Zig core behavior (`parseSize`, `parseSeed`, `u64ToHexLower`).
 
 - `tests/cli/gen-fake-tree_test`
   - End-to-end CLI behavior checks (flags, determinism, constraints, manifest integrity).
@@ -72,4 +72,5 @@
 - `src/core.zig`
   - Initial Zig core module.
   - Exposes deterministic parsing utilities `parseSize` and `parseSeed`.
+  - Exposes deterministic formatting utility `u64ToHexLower` (Lua-parity `0x` lowercase hex output).
   - Exposes typed error sets `ParseSizeError` and `ParseSeedError`.

@@ -135,3 +135,7 @@ pub fn parseSeed(input: []const u8) ParseSeedError!u64 {
 
 	return parseU64Mapped(trimmed, 10);
 }
+
+pub fn u64ToHexLower(value: u64, buffer: *[18]u8) []const u8 {
+	return std.fmt.bufPrint(buffer, "0x{x}", .{value}) catch unreachable;
+}
