@@ -72,5 +72,6 @@
 - `src/core.zig`
   - Initial Zig core module.
   - Exposes deterministic parsing utilities `parseSize` and `parseSeed`.
+  - Exposes reusable primitives `trimAsciiWhitespace`, `isDecimalDigits`, and `isHexDigits`.
   - Exposes deterministic formatting utility `u64ToHexLower` (Lua-parity `0x` lowercase hex output).
   - Exposes typed error sets `ParseSizeError` and `ParseSeedError`.

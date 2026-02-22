@@ -20,6 +20,10 @@ fn trimWhitespace(input: []const u8) []const u8 {
 	return input[start..end];
 }
 
+pub fn trimAsciiWhitespace(input: []const u8) []const u8 {
+	return trimWhitespace(input);
+}
+
 pub fn parseSize(input: []const u8) ParseSizeError!u64 {
 	const trimmed = trimWhitespace(input);
 	if (trimmed.len == 0) {
@@ -100,6 +104,14 @@ fn allDecimalDigits(input: []const u8) bool {
 		}
 	}
 	return true;
+}
+
+pub fn isHexDigits(input: []const u8) bool {
+	return allHexDigits(input);
+}
+
+pub fn isDecimalDigits(input: []const u8) bool {
+	return allDecimalDigits(input);
 }
 
 fn hasHexLetter(input: []const u8) bool {

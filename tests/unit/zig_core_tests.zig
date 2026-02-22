@@ -36,3 +36,20 @@ test "u64ToHexLower matches Lua formatting" {
 	try std.testing.expectEqualStrings("0xdeadbeef", core.u64ToHexLower(0xDEADBEEF, &buf));
 	try std.testing.expectEqualStrings("0xffffffffffffffff", core.u64ToHexLower(std.math.maxInt(u64), &buf));
 }
+
+test "trimAsciiWhitespace trims leading and trailing ASCII whitespace" {
+	try std.testing.expectEqualStrings("abc", core.trimAsciiWhitespace(" \tabc\n"));
+	try std.testing.expectEqualStrings("abc", core.trimAsciiWhitespace("abc"));
+	try std.testing.expectEqualStrings("", core.trimAsciiWhitespace(" \r\n\t "));
+}
+
+test "digit classifier helpers classify sets, not single examples" {
+	try std.testing.expect(core.isDecimalDigits("0123456789"));
+	try std.testing.expect(!core.isDecimalDigits("12a3"));
+	try std.testing.expect(!core.isDecimalDigits(""));
+
+	try std.testing.expect(core.isHexDigits("09aAfF"));
+	try std.testing.expect(!core.isHexDigits("0x2a"));
+	try std.testing.expect(!core.isHexDigits("12xz"));
+	try std.testing.expect(!core.isHexDigits(""));
+}
