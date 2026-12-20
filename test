@@ -38,6 +38,7 @@ if [ -z "$pages" ]; then
 	pages=$(nix build "$root#pages" --no-link --print-out-paths) || exit 1
 fi
 node "$root/tests/integration/pages.mjs" "$pages" || exit 1
+node "$root/tests/integration/cursor.mjs" "$pages" || exit 1
 node "$root/tests/integration/archive.mjs" "$pages" || exit 1
 ./big_o || exit 1
 

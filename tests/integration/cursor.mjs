@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {runInNewContext} from 'node:vm'
+
+const html = readFileSync(process.argv[2] + '/README.html', 'utf8')
+const ghostty = html.match(/<script>([\s\S]*?)<\/script>/)[1]
+const terminal = readFileSync(new URL('../../web/terminal.mjs', import.meta.url), 'utf8')
+
+// Run the shipped Ghostty renderer with a manual clock. Sample the middle
+// of the cell after "tree > " so stale pixels, bars and underlines fail.
+const cellWidth = 10, cellHeight = 17
+const cursorX = ('tree > '.length + 0.5) * cellWidth, cursorY = 1.5 * cellHeight
+let frame, painted
+const intervals = new Set()
+const canvas = {
+  measureText: () => ({width:cellWidth, actualBoundingBoxAscent:12, actualBoundingBoxDescent:3}),
+  scale() {}, fillText() {},
+  fillRect(x,y,w,h) {
+    if (x <= cursorX && cursorX < x+w && y <= cursorY && cursorY < y+h) painted = this.fillStyle
+  }
+}
+class Element extends EventTarget {
+  style = {}
+  clientWidth = 300
+  hasAttribute() { return false }
+  setAttribute() {}
+  appendChild(child) { child.parentElement = this }
+  getContext() { return canvas }
+  querySelector() { return keyboard }
+  contains(el) { return el === this || el.parentElement === this }
+  focus() {
+    document.activeElement = this
+    host.dispatchEvent(new Event('focusin'))
+  }
+}
+const window = new EventTarget(), document = new EventTarget()
+const host = new Element(), keyboard = new Element()
+host.parentElement = new Element()
+let active = true
+document.activeElement = document.body = {}
+document.hasFocus = () => active
+document.createElement = tag => tag === 'textarea' ? keyboard : new Element()
+window.setInterval = fn => { intervals.add(fn); return fn }
+const location = new URL('https://example.org/README.html')
+const mount = runInNewContext(ghostty + '\n' + terminal + '\nmountPrompt', {
+  window, document, location, self:{location}, URL, TextEncoder, TextDecoder,
+  fetch(url) {
+    assert.equal(new URL(url).protocol, 'data:')
+    return fetch(url)
+  },
+  innerWidth:1024, matchMedia:()=>({matches:false}), ResizeObserver:class { observe() {} },
+  requestAnimationFrame:fn => { frame = fn }, clearInterval:fn => intervals.delete(fn),
+  setTimeout:fn => fn()
+})
+let submitted
+const prompt = await mount(host, values => { submitted = Array.from(values) })
+prompt('Try 27 4 2 64')
+function block(tick = true) {
+  if (tick) for (const fn of intervals) fn()
+  frame()
+  return painted === '#ffc600'
+}
+assert.equal(document.activeElement, host)
+assert.deepEqual([block(false), block(), block()], [true,false,true], 'focused block blinks')
+assert.equal(block(), false)
+active = false
+window.dispatchEvent(new Event('blur'))
+assert.equal(intervals.size, 0)
+assert.deepEqual([block(false), block(), block()], [true,true,true], 'window blur restores a solid block')
+active = true
+window.dispatchEvent(new Event('focus'))
+assert.equal(block(), false)
+document.activeElement = document.body
+host.dispatchEvent(new Event('focusout'))
+assert.equal(intervals.size, 0)
+assert.deepEqual([block(false), block(), block()], [true,true,true], 'field blur restores a solid block')
+keyboard.focus()
+assert.deepEqual([block(), block()], [false,true], 'keyboard focus resumes blinking')
+const paste = new Event('paste')
+paste.clipboardData = {getData: () => '27 4 2 64\r'}
+keyboard.dispatchEvent(paste)
+assert.deepEqual(submitted, [27,4,2,64])
+assert.ok(html.includes(terminal), 'Pages includes the tested prompt')
+const css = html.match(/<style>([\s\S]*?)<\/style>/)[1]
+const hostStyle = css.match(/#tty\s*\{([^{}]+)\}/)[1]
+assert.match(hostStyle, /position:\s*relative/, 'anchor the keyboard input to the prompt')
+assert.match(hostStyle, /overflow:\s*clip/, 'focus must not scroll the canvas during selection')
+const hidden = [...css.matchAll(/([^{}]+)\{[^{}]*caret-color:\s*transparent\b[^{}]*\}/g)]
+  .flatMap(match => match[1].split(',').map(selector => selector.trim()))
+assert.deepEqual(hidden.sort(), ['#tty', '#tty [contenteditable]', '#tty textarea'])
+console.log('Ghostty block blinks only with active keyboard focus and accepts input after refocus')

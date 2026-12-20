@@ -20,3 +20,4 @@
 
 - [x] Publish and verify an interactive README with a bounded WebAssembly tree planner and portable fixtures. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a293cafa937e91b18c6e10e18d8fbe, done: 2026-12-20T09:31:35.889906822-05:00)
 - [x] Save a generated fixture including file contents and manifest as an in-browser z7z archive. (impact: 5, exposure: 5, upfront: 5, carrying: 2, id: 01a293fcd68b769b83967e6b43b6376a, done: 2026-12-20T10:13:35.099941007-05:00)
+- [x] Show one Ghostty block cursor that blinks only while the prompt has keyboard focus. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a29484c4b375fc99013ac6afd581f3, done: 2026-12-20T13:40:24.247763298-05:00)

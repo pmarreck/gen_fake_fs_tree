@@ -3,6 +3,7 @@ async function mountPrompt(host, submit) {
   await GhosttyWeb.init()
   const term = new GhosttyWeb.Terminal({
     rows: 3, cols: 28, fontSize: 15, fontFamily: '"Berkeley Mono", monospace',
+    cursorStyle: 'block',
     theme: {background:'#193549', foreground:'#fff', yellow:'#ffc600', cursor:'#ffc600'}
   })
   host.parentElement.hidden = false
@@ -11,6 +12,15 @@ async function mountPrompt(host, submit) {
   const focus = term.focus.bind(term)
   term.focus = () => {}
   try { term.open(host) } finally { term.focus = focus }
+  // Ghostty moves focus between the editable host and its keyboard textarea.
+  function syncCursor() {
+    term.options.cursorBlink = document.hasFocus() && host.contains(document.activeElement)
+  }
+  host.addEventListener('focusin', syncCursor)
+  host.addEventListener('focusout', syncCursor)
+  window.addEventListener('focus', syncCursor)
+  window.addEventListener('blur', syncCursor)
+  syncCursor()
   const fit = () => term.resize(Math.max(23, Math.floor(host.clientWidth / 10)), 3)
   fit()
   new ResizeObserver(fit).observe(host)
