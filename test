@@ -33,6 +33,9 @@ run_test_dir "$root/tests/integration"
 run_test_dir "$root/tests/cli"
 
 cd "$root" || exit 1
+if [ -z "${TREE_ELM_CHECK:-}" ]; then
+	nix build "$root#checks.$(nix eval --impure --raw --expr builtins.currentSystem).elm" --no-link || exit 1
+fi
 pages=${TREE_PAGES:-}
 if [ -z "$pages" ]; then
 	pages=$(nix build "$root#pages" --no-link --print-out-paths) || exit 1

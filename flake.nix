@@ -45,6 +45,9 @@
 			in
 			{
 				packages.pages = pages;
+				packages.frontend = import ./web/elm { inherit pkgs; };
+				checks.frontend = self.packages.${system}.frontend;
+				checks.elm = import ./web/elm/checks.nix { inherit pkgs; };
 				packages.default = pkgs.stdenvNoCC.mkDerivation {
 					pname = "gen-fake-tree";
 					version = "0.1.0";
@@ -90,6 +93,11 @@
 
 				devShells.default = pkgs.mkShell {
 					packages = testDeps ++ (with pkgs; [
+						elmPackages.elm
+						elmPackages.elm-format
+						elmPackages.elm-test-rs
+						elmPackages.elm-review
+						elm2nix
 						hyperfine
 						nixpkgs-fmt
 					]);
@@ -104,6 +112,7 @@
 					nativeBuildInputs = testDeps;
 					doCheck = true;
 					TREE_PAGES = pages;
+					TREE_ELM_CHECK = self.checks.${system}.elm;
 
 					checkPhase = ''
 						runHook preCheck
