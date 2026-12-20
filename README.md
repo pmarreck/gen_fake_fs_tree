@@ -14,6 +14,9 @@ nix run . -- --seed 2159 --path ./fixture \
 Done: 4 files, 12.1K total
 ```
 
+[Try the interactive tree planner](https://pmarreck.github.io/gen_fake_fs_tree/README.html)
+to edit the seed, preview paths and save a fixture in your browser.
+
 <!-- guide -->
 
 ## Check the result
