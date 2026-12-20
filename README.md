@@ -70,3 +70,15 @@ Run `nix build` for the CLI and `nix develop -c ./test` for the full suite.
 Run `nix build .#pages -o result-pages` and open `result-pages/README.html`
 for the offline demo. The browser runs the Zig planner and archive writer
 in WebAssembly with the bundled dictionary.
+
+Both Pages URLs use the same Elm application. Enter four numbers at the
+prompt or paste a command such as
+`gen-fake-tree --seed 0x269 --max-files 9 --max-depth 3 --max-size 123K`.
+Press Enter to run it. The browser uses the example limits for omitted
+options and writes only to a virtual `./fixture` directory. Type `help`
+for the supported flags or `reset` to start over.
+
+The suite checks formatting, Elm tests, elm-review, native planner parity
+and independent archive extraction. For the browser release check, install
+Chromium and run `nix develop -c node tests/browser/guide.mjs result-pages`
+after building Pages. Set `CHROMIUM` to the browser executable if needed.

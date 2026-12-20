@@ -10,13 +10,16 @@ const terminal = readFileSync(new URL('../../web/terminal.mjs', import.meta.url)
 // of the cell after "tree > " so stale pixels, bars and underlines fail.
 const cellWidth = 10, cellHeight = 17
 const cursorX = ('tree > '.length + 0.5) * cellWidth, cursorY = 1.5 * cellHeight
-let frame, painted
+let frame, painted, now = 0
+const motion = Object.assign(new EventTarget(),{matches:false})
 const intervals = new Set()
 const canvas = {
   measureText: () => ({width:cellWidth, actualBoundingBoxAscent:12, actualBoundingBoxDescent:3}),
   scale() {}, fillText() {},
   fillRect(x,y,w,h) {
-    if (x <= cursorX && cursorX < x+w && y <= cursorY && cursorY < y+h) painted = this.fillStyle
+    if (x <= cursorX && cursorX < x+w && y <= cursorY && cursorY < y+h) {
+      painted = this.fillStyle === '#ffc600' ? this.globalAlpha : 0
+    }
   }
 }
 class Element extends EventTarget {
@@ -48,19 +51,23 @@ const mount = runInNewContext(ghostty + '\n' + terminal + '\nmountPrompt', {
     assert.equal(new URL(url).protocol, 'data:')
     return fetch(url)
   },
-  innerWidth:1024, matchMedia:()=>({matches:false}), ResizeObserver:class { observe() {} },
+  performance:{now:()=>now},
+  innerWidth:1024, matchMedia:()=>motion, ResizeObserver:class { observe() {} },
   requestAnimationFrame:fn => { frame = fn }, clearInterval:fn => intervals.delete(fn),
   setTimeout:fn => fn()
 })
-let submitted
-const prompt = await mount(host, values => { submitted = Array.from(values) })
-prompt('Try 27 4 2 64')
-function block(tick = true) {
-  if (tick) for (const fn of intervals) fn()
+let input = ''
+const prompt = await mount(host, ({chunk}) => { input += chunk })
+prompt.display({message:'Try 27 4 2 64',line:'',cols:28,row:0,column:7})
+function strength(elapsed) {
+  now += elapsed
   frame()
-  return painted === '#ffc600'
+  return painted
 }
+function block(tick = true) { return strength(tick ? 500 : 0) === 1 }
 assert.equal(document.activeElement, host)
+assert.equal(intervals.size, 0, 'no competing native blink')
+assert.deepEqual([0,250,250,250,250].map(strength),[1,0.5,0,0.5,1])
 assert.deepEqual([block(false), block(), block()], [true,false,true], 'focused block blinks')
 assert.equal(block(), false)
 active = false
@@ -76,10 +83,19 @@ assert.equal(intervals.size, 0)
 assert.deepEqual([block(false), block(), block()], [true,true,true], 'field blur restores a solid block')
 keyboard.focus()
 assert.deepEqual([block(), block()], [false,true], 'keyboard focus resumes blinking')
+for (const [object,key,target,event] of [[motion,'matches',motion,'change'],[document,'hidden',document,'visibilitychange']]) {
+  assert.equal(strength(500),0)
+  object[key]=true
+  target.dispatchEvent(new Event(event))
+  assert.deepEqual([0,500,500].map(strength),[1,1,1])
+  object[key]=false
+  target.dispatchEvent(new Event(event))
+  assert.equal(strength(0),1)
+}
 const paste = new Event('paste')
 paste.clipboardData = {getData: () => '27 4 2 64\r'}
 keyboard.dispatchEvent(paste)
-assert.deepEqual(submitted, [27,4,2,64])
+assert.equal(input, '27 4 2 64\r')
 assert.ok(html.includes(terminal), 'Pages includes the tested prompt')
 const css = html.match(/<style>([\s\S]*?)<\/style>/)[1]
 const hostStyle = css.match(/#tty\s*\{([^{}]+)\}/)[1]

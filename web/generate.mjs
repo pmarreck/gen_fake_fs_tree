@@ -20,7 +20,7 @@ const build = revision === 'unversioned' || !Number(count) ? 'Local build' : 'r'
 const json = obj => JSON.stringify(obj).replaceAll('<','\\u003c')
 const base = 'https://pmarreck.github.io/gen_fake_fs_tree/'
 const parts = {
-  BASE:base, BUILD:build, DEFAULTS:json(defaults),
+  BASE:base, BUILD:build, FLAGS:json({settings:defaults,rows,summary:summary.split('\n').slice(1,-1).join('\n')}),
   META:json({schema:1,kind:'guide',title:'gen-fake-tree',revision,build,language:'en',sources:['README.md']}),
   LEAD:markdown(lead), COMMAND:escape(command), SUMMARY:markdown(summary), GUIDE:markdown(guide),
   TREE:tree(rows), WASM:wasm.toString('base64'),
@@ -34,13 +34,17 @@ const parts = {
   GHOSTTY:read('package/dist/ghostty-web.umd.cjs'),
   LICENSE:escape(Object.entries({
     'ghostty-web':'package/LICENSE', Ghostty:'web/Ghostty-LICENSE', Zig:'web/Zig-LICENSE',
+    'Elm packages':'elm-licenses',
     z7z:'archive/z7z-LICENSE', bzip2z:'archive/bzip2z-LICENSE',
     '@jsquash/jxl':'jxl/LICENSE', libjxl:'libjxl-LICENSE'
   }).map(([name,path])=>name+'\n'+read(path)).join('\n')),
-  SCRIPT:['fixture','terminal','download','demo'].map(name=>read('web/'+name+'.mjs').replace(/^export /gm,'')).join('\n'),
+  ELM:read('elm.js'),
+  SCRIPT:[generate.toString(), ...['terminal','download','demo'].map(name=>read('web/'+name+'.mjs'))].join('\n'),
   CSS:read('web/style.css')
 }
-if (/<\/script/i.test(parts.WORKER)) throw Error('Unsafe worker source')
+for (const key of ['WORKER','ELM','SCRIPT','GHOSTTY']) {
+  if (/<\/script/i.test(parts[key])) throw Error('Unsafe inline script in '+key)
+}
 const page = read('web/page.html').replace(/@@([A-Z]+)@@/g, (_,key) => {
   if (!Object.hasOwn(parts,key)) throw Error('Unknown field '+key)
   return parts[key]

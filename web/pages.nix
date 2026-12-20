@@ -1,5 +1,6 @@
 { pkgs, self, archiveZig }:
 let
+  frontend = import ./elm { inherit pkgs; };
   archive = import ./archive.nix { inherit pkgs archiveZig; };
   jxl = pkgs.fetchurl {
     url = "https://registry.npmjs.org/@jsquash/jxl/-/jxl-1.3.0.tgz";
@@ -38,6 +39,8 @@ in pkgs.runCommand "gen-fake-tree-pages" {
   ln -s ${jxlLicense} libjxl-LICENSE
   mkdir "$out"
   cp -r ${./.} web
+  cp ${frontend}/elm.min.js elm.js
+  cp ${frontend}/licenses elm-licenses
   cp ${../README.md} README.md
   node web/generate.mjs ${planner} "$out"
   rsvg-convert web/icon.svg -w 180 -h 180 -o "$out/icon.png"

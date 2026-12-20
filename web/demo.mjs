@@ -1,74 +1,91 @@
 const byId = id => document.getElementById(id)
-const form = document.querySelector('form')
-const command = byId('cmd')
-const original = command.textContent
-const statusLine = byId('status')
-const inputs = [...form.querySelectorAll('input')]
-let promptTree = () => {}
+const embedded = id => byId(id).textContent
 
-async function start() {
-  const bytes = Uint8Array.from(atob(byId('planner').textContent), c=>c.charCodeAt(0))
-  const {instance} = await WebAssembly.instantiate(bytes, {})
-  const setArchive = archiveControl(byId('archive'), byId('progress'))
-  // @big_o {"function":"demo.show","id":"preview","n":"planned path bytes","work":"bytes rendered","model":"O(n)"}
-  function show(values) {
-    let rows
-    try {
-      rows = generate(instance.exports, ...values)
-    } catch {
-      promptTree('Check limits above')
-      statusLine.textContent = 'Use seed 0–4294967295, files 1–32, depth 1–5 and KiB 1–1024.'
-      return
-    }
-    setArchive(values)
-    const files = rows.filter(r=>r.size)
-    const total = files.reduce((sum,r)=>sum+r.size,0)
-    const [seed,count,depth,budget] = values
-    inputs.forEach((field,i)=>field.value=values[i])
-    byId('tree').innerHTML = tree(rows)
-    document.querySelector('output').textContent = files.length+' file'+(files.length===1?'':'s')+' · '+(rows.length-files.length)+' dirs'
-    byId('total').textContent = total.toLocaleString('en-US')+' B planned'
-    byId('download').href = 'data:text/plain;charset=utf-8,'+encodeURIComponent(paths(rows))
-    byId('download').hidden = false
-    command.textContent = original.replace(/(--[a-z-]+ )\d+/g, (_,option)=>
-      option+({'--seed ':seed,'--max-files ':count,'--max-depth ':depth,'--max-size ':budget})[option])
-    byId('summary').hidden = !values.every((v,i)=>v===defaults[i])
-    byId('copy').textContent = 'Copy command'
-    statusLine.textContent = window.Worker
-      ? 'Save .7z generates the files and compresses them in this tab.'
-      : 'Archive download requires web workers. You can still save paths.'
-    promptTree('Seed '+seed+' · '+files.length+' files')
-  }
-  show(defaults)
-  form.hidden = false
-  form.onsubmit = event => {
-    event.preventDefault()
-    show(inputs.map(input=>input.valueAsNumber))
-  }
-  byId('reset').hidden = false
-  byId('reset').onclick = () => show(defaults)
-  byId('copy').hidden = false
-  byId('copy').onclick = async () => {
-    try {
-      await navigator.clipboard.writeText(command.textContent)
-      byId('copy').textContent = 'Copied'
-    } catch {
+function plan(wasm, request) {
+  const {seed,count,depth,budget} = request
+  if (![seed,count,depth,budget].every(token => typeof token === 'string' && token.length <= 32)) throw Error('Invalid arguments')
+  const token = new TextEncoder().encode(seed)
+  if (token.length > 32) throw Error('Invalid seed')
+  new Uint8Array(wasm.memory.buffer,wasm.address(),token.length).set(token)
+  const parsed = Number(wasm.parseSeed(token.length))
+  if (parsed < 0) throw Error('Choose a seed from 0 to 4294967295.')
+  if (![count,depth,budget].every(n=>/^\d+$/.test(n))) throw Error('Use whole numbers for the limits.')
+  const settings = [parsed,Number(count),Number(depth),Number(budget)]
+  return {settings,rows:generate(wasm,...settings)}
+}
+
+async function copyCommand(text) {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    if (byId('cmd').textContent === text) {
       const range = document.createRange()
-      range.selectNodeContents(command)
+      range.selectNodeContents(byId('cmd'))
       getSelection().removeAllRanges()
       getSelection().addRange(range)
-      byId('copy').textContent = 'Selected for copying'
     }
-  }
-  byId('state').textContent = 'Local WASM'
-  try {
-    promptTree = await mountPrompt(byId('tty'), show)
-    promptTree('Try 27 4 2 64')
-  } catch {
-    byId('console').hidden = true
-    statusLine.textContent = 'Terminal unavailable. Use the fields to plan a tree in memory.'
+    return false
   }
 }
-window.runtime = start().catch(() => {
-  statusLine.textContent = 'WebAssembly unavailable. Use the example command below.'
-})
+
+async function start() {
+  const app = Elm.Main.init({node:byId('application'),flags})
+  const send = app.ports.event.send
+  const archive = archiveDevice(send, embedded)
+  let wasm, prompt
+  async function dispatch(request) {
+    const {id,tag} = request
+    try {
+      if (!Number.isSafeInteger(id)) throw Error('Missing request ID')
+      switch (tag) {
+        case 'plan':
+          archive.release()
+          send({tag:'planned',id,...plan(wasm,request)})
+          return
+        case 'display':
+          prompt?.display(request)
+          return
+        case 'copy':
+          send({tag:'copied',id,ok:await copyCommand(request.text)})
+          return
+        case 'archive':
+          archive.start(id,request.values)
+          return
+        case 'release':
+          archive.release()
+          return
+        case 'download':
+          archive.download(id,request.name)
+          return
+        default:
+          throw Error('Unknown effect')
+      }
+    } catch (error) {
+      send({tag:'failed',id,error:error instanceof RangeError ? 'Use 1–32 files, 1–5 levels and 1–1024 KiB.' : error.message})
+    }
+  }
+  app.ports.effect.subscribe(dispatch)
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return
+    app.ports.effect.unsubscribe(dispatch)
+    prompt?.dispose()
+    archive.release()
+  })
+  try {
+    const bytes = Uint8Array.from(atob(embedded('planner')), c => c.charCodeAt(0))
+    wasm = (await WebAssembly.instantiate(bytes,{})).instance.exports
+  } catch {
+    send({tag:'offline'})
+    return
+  }
+  try {
+    prompt = await mountPrompt(byId('tty'), send)
+  } catch {
+    send({tag:'noTerminal'})
+  }
+  send({tag:'started',worker:typeof Worker === 'function'})
+}
+
+// Keep the initial example intact if the Elm bundle itself was blocked.
+window.runtime = typeof Elm === 'undefined' ? Promise.resolve() : start()

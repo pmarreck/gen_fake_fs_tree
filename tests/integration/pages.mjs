@@ -20,13 +20,22 @@ const memory = wasm.memory.buffer
 for (const args of [[1,0,2,64],[1,33,2,64],[1,1,0,1],[1,1,6,64],[1,1,2,0],[1,1,2,1025]]) {
   assert.equal(wasm.plan(...args), 0)
 }
-for (const args of [[2159,4,2,64],[27,4,2,64],[714,2,2,1],[0,1,1,1],[4294967295,1,5,1024]]) {
+for (const [token,expected] of [['bad!',-1],['0x269',617],['4294967295',4294967295],['4294967296',-1]]) {
+  new Uint8Array(memory,wasm.address(),token.length).set(Buffer.from(token))
+  assert.equal(wasm.parseSeed(token.length),BigInt(expected))
+}
+for (const args of [[2159,4,2,64],[27,4,2,64],[714,2,2,1],[0,1,1,1],[4294967295,1,5,1024],[617,9,3,123]]) {
   const [seed, count, depth, kib] = args
   const rows = generate(wasm, ...args)
   const fixture = paths(rows)
   const dir = mkdtempSync(tmpdir() + '/tree-guide-')
   try {
-    const output = execFileSync('./gen-fake-tree', ['--path', dir, '--seed', seed,
+    if (seed === 617) {
+      assert.throws(()=>execFileSync('./gen-fake-tree',['--path',dir,'--seed','bad!'],{stdio:'pipe'}),
+        error=>error.status===1 && /invalid seed/.test(error.stderr.toString()))
+      assert.deepEqual(readdirSync(dir),[])
+    }
+    const output = execFileSync('./gen-fake-tree', ['--path', dir, '--seed', seed===617?'0x269':seed,
       '--max-files', count, '--max-depth', depth, '--max-size', kib+'K'], {stdio:'pipe'})
     assert.equal(output.length, 0)
     const manifest = JSON.parse(readFileSync(dir+'/.gen-fake-tree-manifest.json'))

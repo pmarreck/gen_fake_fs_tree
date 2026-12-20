@@ -82,3 +82,32 @@ li:before,li:after{left:-14px;width:10px}
 #archive:hover{background:#174536}
 #progress{font:13px/1.5 var(--mono);color:#245749;overflow-wrap:anywhere}
 #progress:not(:empty){margin-top:12px}
+#workspace,#application,article,details{min-width:0}
+#workspace,#application{overflow-wrap:anywhere}
+.lead,article p,details p{max-width:75ch}
+a,summary,summary::marker,summary *{cursor:pointer}
+summary{padding:12px 16px;background:#e9eee3;border-radius:8px;font-weight:bold}
+summary:hover,summary:focus-visible{background:#dffd83}
+details[open]>summary{background:#123e34;color:white}
+details pre{max-height:26rem;overflow:auto;padding:12px;border:1px solid var(--line)}
+button:disabled{opacity:.55;cursor:default}
+button:active,a:active,summary:active{filter:brightness(.8)}
+#archive{display:inline-flex;align-items:center;justify-content:center;min-height:40px}
+#demo{scroll-margin-top:1rem}
+@media(max-width:380px){
+  section{padding:14px}
+  #tree{font-size:12px}
+  .file{gap:4px}
+  .file small{font-size:11px}
+}
+@media(min-width:1550px){
+  body{max-width:2920px;padding:0 4vw}
+  main{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);column-gap:clamp(32px,3vw,100px);align-items:start}
+  h1,.lead{grid-column:1/-1}
+  #workspace,#application{grid-column:1;grid-row:3/5}
+  article,details{grid-column:2}
+  article h2:first-child{margin-top:0}
+  #tree{max-height:65vh;font-size:16px}
+  .controls{font-size:18px}
+  .command pre{font-size:16px}
+}

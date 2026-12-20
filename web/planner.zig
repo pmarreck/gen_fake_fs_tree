@@ -28,6 +28,15 @@ export fn address() usize {
     return @intFromPtr(&output);
 }
 
+// The port writes a bounded seed token at address() before planning. Keep the
+// CLI's decimal and hexadecimal interpretation, including bare hex strings.
+export fn parseSeed(len: usize) i64 {
+    if (len == 0 or len > 32) return -1;
+    const value = core.parseSeed(output[0..len]) catch return -1;
+    if (value > std.math.maxInt(u32)) return -1;
+    return @intCast(value);
+}
+
 // @big_o {"function":"planner.plan","id":"warm","n":"bounded entries","work":"records serialized","model":"O(n)"}
 // Return a byte count, or zero on invalid limits or exhaustion. The next call
 // reuses both buffers. The fixed dictionary contains only ASCII letters.

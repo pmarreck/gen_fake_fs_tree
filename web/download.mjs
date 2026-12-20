@@ -1,62 +1,56 @@
-// Save the displayed plan, even if the fields contain unsubmitted edits.
-// A replacement plan or Reset releases the old archive and cancels its worker.
-function archiveControl(button, progress) {
-  let active, link, settings
-  const label = button.textContent
-  function stop() {
+// The worker and object URL belong to a single Elm request. Decisions about
+// cancellation, retry and downloading the finished archive stay in Elm.
+function archiveDevice(send, embedded) {
+  let active, file, owner
+  function release() {
     active?.terminate()
     active = null
-    button.textContent = label
+    if (file) URL.revokeObjectURL(file)
+    file = null
+    owner = null
   }
-  function fail() {
-    stop()
-    progress.textContent = 'Could not build the archive. Save paths or try a smaller tree.'
-  }
-  button.onclick = () => {
-    if (active) {
-      stop()
-      progress.textContent = 'Compression canceled.'
-      return
-    }
-    if (link) {
-      link.click()
-      return
-    }
-    progress.textContent = 'Generating files and compressing with z7z…'
-    button.textContent = 'Cancel'
-    const source = new Blob([byId('worker').textContent],{type:'text/javascript'})
+  function start(id, values) {
+    release()
+    if (!Array.isArray(values) || values.length !== 4 || !values.every(Number.isInteger)) throw Error('Invalid archive request')
+    owner = id
+    const source = new Blob([embedded('worker')], {type:'text/javascript'})
     const url = URL.createObjectURL(source)
     try {
       const worker = active = new Worker(url)
-      worker.onerror = worker.onmessageerror = () => {
-        if (active === worker) fail()
+      function fail(event) {
+        event?.preventDefault()
+        if (active !== worker) return
+        release()
+        send({tag:'failed',id,error:'Archive generation failed'})
       }
+      worker.onerror = worker.onmessageerror = fail
       worker.onmessage = ({data}) => {
         if (active !== worker) return
-        if (!data.bytes?.length) return fail()
-        stop()
-        const file = new Blob([data.bytes],{type:'application/x-7z-compressed'})
-        link = document.createElement('a')
-        link.href = URL.createObjectURL(file)
-        link.download = 'fixture-'+settings[0]+'.7z'
-        link.textContent = link.download
-        progress.replaceChildren(link,' · '+file.size.toLocaleString('en-US')+' B compressed')
-        link.click()
+        if (!(data?.bytes instanceof Uint8Array) || !data.bytes.length) return fail()
+        try {
+          const blob = new Blob([data.bytes],{type:'application/x-7z-compressed'})
+          file = URL.createObjectURL(blob)
+          worker.terminate()
+          active = null
+          send({tag:'archived',id,url:file,bytes:blob.size})
+        } catch {
+          fail()
+        }
       }
-      worker.postMessage({values:settings, planner:byId('planner').textContent,
-        z7z:byId('z7z').textContent, jxl:byId('jxl').textContent})
-    } catch {
-      fail()
+      worker.postMessage({values,planner:embedded('planner'),z7z:embedded('z7z'),jxl:embedded('jxl')})
+    } catch (error) {
+      release()
+      throw error
     } finally {
       URL.revokeObjectURL(url)
     }
   }
-  return values => {
-    stop()
-    if (link) URL.revokeObjectURL(link.href)
-    link = null
-    progress.textContent = ''
-    settings = values
-    button.hidden = !window.Worker
+  function download(id, name) {
+    if (owner !== id || !file || !/^fixture-[0-9]+\.7z$/.test(name)) return
+    const link = document.createElement('a')
+    link.href = file
+    link.download = name
+    link.click()
   }
+  return {release,start,download}
 }
