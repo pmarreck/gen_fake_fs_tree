@@ -15,3 +15,7 @@
 - [x] Document the hybrid LuaJIT+Zig architecture in `CODE_MINIMAP.md` and `PROJECT_OVERVIEW.md`. (completed 2026-02-22 00:31 EST)
 - [x] Add Nix flake package/dev shell/checks and top-level `./test`, `./build`, `./bm`, `./fuzz` scripts. (completed 2026-02-22 00:00 EST)
 - [x] Add Garnix + GitHub CI wired to flake checks and `./test`. (completed 2026-02-22 00:00 EST)
+
+## Documentation
+
+- [ ] Publish and verify an interactive README with a bounded WebAssembly tree planner and portable fixtures. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a293cafa937e91b18c6e10e18d8fbe)

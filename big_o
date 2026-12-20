@@ -1,0 +1,21 @@
+#!/usr/bin/env node
+// Count actual path visits by the tree renderer and fixture exporter.
+const {readFileSync} = require('node:fs')
+const assert = require('node:assert/strict')
+const {tree, paths} = require('./web/fixture.mjs')
+for (const render of [tree, paths]) {
+  let last = 0
+  for (const n of [1,2,4,8,16,32]) {
+    let visits = 0
+    const rows = Array.from({length:n}, (_,i)=>({
+      get path() { visits++; return 'a'+String(i).padStart(2,'0')+'.log' },
+      size:1
+    }))
+    const result = render(rows)
+    assert.equal(result.match(/a\d\d\.log/g).length, n)
+    assert.equal(visits, n, render.name+' must visit each path once')
+    if (last) assert.equal(visits, 2*last)
+    last = visits
+  }
+}
+assert.match(readFileSync('web/fixture.mjs','utf8'), /@big_o .*"function":"fixture.tree"/)

@@ -103,8 +103,8 @@ test_gen_fake_tree() {
 
 	local zig_helper="$tmpdir/zig-parse-helper"
 	local zig_log="$tmpdir/zig-parse.log"
-	cat > "$zig_helper" <<'EOF'
-#!/usr/bin/env bash
+	printf '#!%s\n' "$BASH" > "$zig_helper"
+	cat >> "$zig_helper" <<'EOF'
 set -eu
 printf '%s|%s\n' "$1" "$2" >> "$GEN_FAKE_TREE_ZIG_LOG"
 case "$1" in
@@ -137,8 +137,8 @@ EOF
 
 	local default_helper="$tmpdir/gen-fake-tree-zig-parse"
 	local default_log="$tmpdir/zig-default.log"
-	cat > "$default_helper" <<'EOF'
-#!/usr/bin/env bash
+	printf '#!%s\n' "$BASH" > "$default_helper"
+	cat >> "$default_helper" <<'EOF'
 set -eu
 printf '%s|%s\n' "$1" "$2" >> "$GEN_FAKE_TREE_ZIG_LOG"
 case "$1" in

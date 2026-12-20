@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gen-fake-tree · Build a repeatable test tree</title>
+<meta name="description" content="Preview a seeded directory tree in WebAssembly, copy the CLI command and share a path fixture.">
+<link rel="canonical" href="@@BASE@@README.html">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="@@BASE@@README.html">
+<meta property="og:title" content="gen-fake-tree · Build a repeatable test tree">
+<meta property="og:description" content="Preview a seeded directory tree in WebAssembly, copy the CLI command and share a path fixture.">
+<meta property="og:image" content="@@BASE@@card.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="One seed. Same tree. A folder branches into three files.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="gen-fake-tree · Build a repeatable test tree">
+<meta name="twitter:description" content="Preview a seeded directory tree in WebAssembly, copy the CLI command and share a path fixture.">
+<meta name="twitter:image" content="@@BASE@@card.png">
+<meta name="twitter:image:alt" content="One seed. Same tree. A folder branches into three files.">
+<script type="application/json" id="frontmatter">@@META@@</script>
+<style>@@CSS@@</style>
+</head>
+<body>
+<header>
+<a class="brand" href="#demo"><b class="mark">⑂</b> gen-fake-tree</a>
+<nav><a href="#share-a-fixture">Fixture format</a><a href="https://github.com/pmarreck/gen_fake_fs_tree">GitHub ↗</a></nav>
+</header>
+<main>
+<h1>One seed. <em>Same tree.</em></h1>
+<div class="lead">@@LEAD@@</div>
+<div id="demo">
+<section class="controls">
+<div class="row"><h2>Tree settings</h2><button id="reset" hidden>Reset</button></div>
+<form hidden>
+<label>Seed<input name="seed" type="number" min="0" max="4294967295" required></label>
+<label>File limit<input name="count" type="number" min="1" max="32" required></label>
+<label>Depth<input name="depth" type="number" min="1" max="5" required></label>
+<label>KiB limit<input name="budget" type="number" min="1" max="1024" required></label>
+<button class="generate">Generate tree <span>↵</span></button>
+</form>
+<div id="console" hidden>
+<p>At <code>tree &gt;</code> enter seed, files, depth and KiB. Try <code>27 4 2 64</code> and press Enter.</p>
+<div id="tty" role="group" aria-label="Ghostty tree planner"></div>
+</div>
+<p id="status" role="status">Static example. Run the command below to generate these files locally.</p>
+</section>
+<section class="preview">
+<div class="row"><h2>Virtual tree</h2><span id="state">Example</span></div>
+<div class="root"><span class="folder">fixture/</span><output aria-live="polite"></output></div>
+<div id="tree">@@TREE@@</div>
+<div class="row export"><span id="total">Planned sizes in bytes</span> <a hidden id="download" download="fixture.paths">Save paths ↓</a></div>
+</section>
+</div>
+<section class="command">
+<div class="row"><h2>Run from a checkout</h2><button hidden id="copy">Copy command</button></div>
+<pre><code id="cmd">@@COMMAND@@</code></pre>
+<div id="summary">@@SUMMARY@@</div>
+</section>
+<article>@@GUIDE@@</article>
+<details><summary>Runtime and licenses</summary>
+<p>Seed range 0 to 4,294,967,295. Up to 32 files, 5 levels and 1,024 KiB.
+The browser plans paths and target sizes in memory. Ghostty accepts only
+four decimal integers. No shell, host files or saved session.</p>
+<pre>@@LICENSE@@</pre></details>
+</main>
+<footer>@@BUILD@@ <a href="https://github.com/pmarreck/gen_fake_fs_tree/tree/yolo/src">Zig source ↗</a></footer>
+<script type="application/octet-stream" id="planner">@@WASM@@</script>
+<script>@@GHOSTTY@@</script>
+<script>
+const defaults = @@DEFAULTS@@
+@@SCRIPT@@
+</script>
+</body></html>

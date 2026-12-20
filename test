@@ -32,6 +32,14 @@ run_test_dir "$root/tests/unit"
 run_test_dir "$root/tests/integration"
 run_test_dir "$root/tests/cli"
 
+cd "$root" || exit 1
+pages=${TREE_PAGES:-}
+if [ -z "$pages" ]; then
+	pages=$(nix build "$root#pages" --no-link --print-out-paths) || exit 1
+fi
+node "$root/tests/integration/pages.mjs" "$pages" || exit 1
+./big_o || exit 1
+
 if [ $tests -eq 0 ]; then
 	echo "No tests found under tests/" >&2
 	exit 1
@@ -42,4 +50,4 @@ if [ $fails -gt 0 ]; then
 	exit "$fails"
 fi
 
-echo "All test suites passed ($tests files)"
+echo "All test suites passed ($tests test scripts plus Pages)"

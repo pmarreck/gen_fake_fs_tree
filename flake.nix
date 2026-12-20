@@ -33,9 +33,11 @@
 					luajit
 					xxHash
 				];
-				testDeps = runtimeDeps ++ [ pkgs.zig ];
+				testDeps = runtimeDeps ++ [ pkgs.zig pkgs.nodejs ];
+				pages = import ./web/pages.nix { inherit pkgs self; };
 			in
 			{
+				packages.pages = pages;
 				packages.default = pkgs.stdenvNoCC.mkDerivation {
 					pname = "gen-fake-tree";
 					version = "0.1.0";
@@ -93,10 +95,12 @@
 					dontConfigure = true;
 					dontBuild = true;
 					nativeBuildInputs = testDeps;
+					doCheck = true;
+					TREE_PAGES = pages;
 
 					checkPhase = ''
 						runHook preCheck
-						patchShebangs ./gen-fake-tree ./gen-fake-tree-zig-parse ./test ./tests/cli/gen-fake-tree_test ./tests/unit/zig-core_test
+						patchShebangs ./gen-fake-tree ./gen-fake-tree-zig-parse ./test ./big_o ./tests
 						export HOME="$TMPDIR/home"
 						mkdir -p "$HOME"
 						export PATH="$PWD:${pkgs.lib.makeBinPath testDeps}:$PATH"

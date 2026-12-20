@@ -1,18 +1,60 @@
 # gen-fake-tree
 
-Deterministic fake directory hierarchy generator for testing compression, validation, and parity workflows.
+Reproduce a file search or backup bug without sharing your files. Give
+the `gen-fake-tree` CLI a seed, file count, depth and byte budget. From
+a checkout, try seed `2159` for two logs at different depths and a space
+in one filename.
 
-## Quick start
-
-```bash
-nix develop -c ./test
-nix run . -- --seed 0xDEADBEEF --path ./tmp/tree --max-files 50 --max-size 10M --max-depth 4
+```sh
+nix run . -- --seed 2159 --path ./fixture \
+  --max-files 4 --max-depth 2 --max-size 64K
 ```
 
-## Repo layout
+```text
+Done: 4 files, 12.1K total
+```
 
-- `gen-fake-tree`: LuaJIT CLI entrypoint.
-- `data/dictionary.txt`: source wordlist used for path and content generation.
-- `tests/cli/gen-fake-tree_test`: CLI test suite.
-- `test`: aggregate test runner.
-- `flake.nix`: package, dev shell, and checks.
+<!-- guide -->
+
+## Check the result
+
+The CLI mixes text, source, binary and image files. Use a fresh output directory for each run. The CLI can overwrite matching
+paths and leaves unrelated files in place. In this example the four files
+total 12,351 bytes. The extra `.gen-fake-tree-manifest.json` records each
+path, type, size and xxh64 checksum. Image encoding can change final sizes,
+so treat the size limit as a planning budget.
+
+Run `glob 'fixture/**/*.log'` with the glob CLI. It should find both paths.
+
+```text
+fixture/pah/honking_Bernese.log
+fixture/pah/mashed/hoaxing_saddens gondola.log
+```
+
+## Share a fixture
+
+For name and traversal tests, use one relative path per line. Keep spaces
+literal, use `/` between components and end directory names with `/`.
+The root and manifest are implicit. Here is the complete path list for
+the example, including directories.
+
+```text
+pah/
+pah/mashed/
+pah/mashed/hoaxing_saddens gondola.log
+pah/allegoric.md
+equivocal.json
+pah/honking_Bernese.log
+```
+
+A test harness can create each directory and use empty files for the
+remaining entries. Point FSearch at that directory to index it, expand
+patterns with glob or inspect the layout with dirtree. For content tests,
+use the CLI with the same revision, seed and limits.
+
+## Build and test
+
+Run `nix build` for the CLI and `nix develop -c ./test` for the full suite.
+Run `nix build .#pages -o result-pages` and open `result-pages/README.html`
+for the offline demo. The browser runs the Zig planner with the bundled
+dictionary. The LuaJIT CLI writes file contents and the manifest.

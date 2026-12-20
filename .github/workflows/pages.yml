@@ -1,0 +1,49 @@
+name: Pages
+on:
+  workflow_dispatch:
+  push:
+    branches: [yolo]
+    paths:
+      - README.md
+      - web/**
+      - data/dictionary.txt
+      - src/core.zig
+      - flake.*
+      - .github/workflows/pages.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: DeterminateSystems/nix-installer-action@v19
+      - name: Check the tree planner and build the guide
+        run: |
+          nix build .#checks.x86_64-linux.test --no-link
+          nix build .#pages -o result-pages
+          grep -Fq "$GITHUB_SHA" result-pages/README.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: result-pages/
+  deploy:
+    if: github.ref == 'refs/heads/yolo'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

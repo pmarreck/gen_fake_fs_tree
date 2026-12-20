@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+<rect width="1200" height="630" fill="#123e34"/>
+<g font-family="DejaVu Sans" fill="#f7faed">
+<text x="88" y="165" font-size="44">gen-fake-tree</text>
+<g font-size="86" font-weight="bold"><text x="80" y="314">One seed.</text><text x="80" y="425" fill="#dffd83">Same tree.</text></g>
+<text x="88" y="520" font-size="31">Build repeatable filesystem fixtures</text>
+</g>
+<path d="M790 145v302h141m-141-204h125v86h110m-110-86h110" stroke="#99bdb1" stroke-width="7" fill="none"/>
+<path d="M730 92h54l18 18h61v67H730zM860 196h48l17 16h55v61H860z" fill="#e0ff83"/>
+<path d="M1012 206h57l21 22v66h-78zM1012 318h57l21 22v66h-78zM912 406h57l21 22v66h-78z" fill="#f4f7ed"/>
+</svg>
