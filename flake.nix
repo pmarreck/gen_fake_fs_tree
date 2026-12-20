@@ -4,9 +4,13 @@
 	inputs = {
 		nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 		flake-utils.url = "github:numtide/flake-utils";
+		zig-overlay = {
+			url = "github:mitchellh/zig-overlay/290ee50a903c5a301ebc71b7c94491f0db7d6917";
+			inputs.nixpkgs.follows = "nixpkgs";
+		};
 	};
 
-	outputs = { self, nixpkgs, flake-utils }:
+	outputs = { self, nixpkgs, flake-utils, zig-overlay }:
 		let
 			supportedSystems = [
 				"x86_64-linux"
@@ -33,8 +37,11 @@
 					luajit
 					xxHash
 				];
-				testDeps = runtimeDeps ++ [ pkgs.zig pkgs.nodejs ];
-				pages = import ./web/pages.nix { inherit pkgs self; };
+				testDeps = runtimeDeps ++ [ pkgs.zig pkgs.nodejs pkgs._7zz ];
+				pages = import ./web/pages.nix {
+					inherit pkgs self;
+					archiveZig = zig-overlay.packages.${system}."0.16.0";
+				};
 			in
 			{
 				packages.pages = pages;

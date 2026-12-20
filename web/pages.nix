@@ -1,5 +1,14 @@
-{ pkgs, self }:
+{ pkgs, self, archiveZig }:
 let
+  archive = import ./archive.nix { inherit pkgs archiveZig; };
+  jxl = pkgs.fetchurl {
+    url = "https://registry.npmjs.org/@jsquash/jxl/-/jxl-1.3.0.tgz";
+    hash = "sha256-c3xuR0khOkaqsaKzmu1bxSfgbwOQ06TjN+0AbDSah2s=";
+  };
+  jxlLicense = pkgs.fetchurl {
+    url = "https://raw.githubusercontent.com/libjxl/libjxl/v0.10.3/LICENSE";
+    hash = "sha256-hAWTICKlVjgMLYwnLv8VSpI/6xlyM/NIzl9zNPsKXt4=";
+  };
   ghostty = pkgs.fetchurl {
     url = "https://registry.npmjs.org/ghostty-web/-/ghostty-web-0.4.0.tgz";
     hash = "sha256-kL9HO2x/Q6teUu6Y2CleBPscawe5KOl5VInfHoy4gC4=";
@@ -9,6 +18,7 @@ let
   } ''
     export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-global-cache"
     export ZIG_LOCAL_CACHE_DIR="$TMPDIR/zig-local-cache"
+    cp ${./content.zig} content.zig
     cp ${./planner.zig} planner.zig
     ln -s ${../data/dictionary.txt} dictionary.txt
     zig build-exe -target wasm32-freestanding -O ReleaseSmall -fno-entry -rdynamic \
@@ -22,6 +32,10 @@ in pkgs.runCommand "gen-fake-tree-pages" {
 } ''
   export XDG_CACHE_HOME="$TMPDIR/cache"
   tar -xzf ${ghostty} package/dist/ghostty-web.umd.cjs package/LICENSE
+  mkdir jxl
+  tar -xzf ${jxl} -C jxl --strip-components=1 package/LICENSE package/codec/enc/jxl_enc.js package/codec/enc/jxl_enc.wasm
+  ln -s ${archive} archive
+  ln -s ${jxlLicense} libjxl-LICENSE
   mkdir "$out"
   cp -r ${./.} web
   cp ${../README.md} README.md

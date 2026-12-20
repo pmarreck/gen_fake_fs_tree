@@ -24,11 +24,23 @@ const parts = {
   META:json({schema:1,kind:'guide',title:'gen-fake-tree',revision,build,language:'en',sources:['README.md']}),
   LEAD:markdown(lead), COMMAND:escape(command), SUMMARY:markdown(summary), GUIDE:markdown(guide),
   TREE:tree(rows), WASM:wasm.toString('base64'),
+  ARCHIVE:fs.readFileSync('archive/z7z.wasm').toString('base64'),
+  JXL:fs.readFileSync('jxl/codec/enc/jxl_enc.wasm').toString('base64'),
+  // Classic workers also work on file: URLs. Keep the JXL module self-contained
+  // and import it only for trees with JPEG XL entries.
+  WORKER:"const encoderURL = 'data:text/javascript;base64,"+
+    fs.readFileSync('jxl/codec/enc/jxl_enc.js').toString('base64')+"'\n"+
+    ['web/fixture.mjs','web/worker.mjs'].map(read).join('\n').replace(/^export /gm,''),
   GHOSTTY:read('package/dist/ghostty-web.umd.cjs'),
-  LICENSE:escape(['package/LICENSE','web/Ghostty-LICENSE','web/Zig-LICENSE'].map(read).join('\n')),
-  SCRIPT:['fixture','terminal','demo'].map(name=>read('web/'+name+'.mjs').replace(/^export /gm,'')).join('\n'),
+  LICENSE:escape(Object.entries({
+    'ghostty-web':'package/LICENSE', Ghostty:'web/Ghostty-LICENSE', Zig:'web/Zig-LICENSE',
+    z7z:'archive/z7z-LICENSE', bzip2z:'archive/bzip2z-LICENSE',
+    '@jsquash/jxl':'jxl/LICENSE', libjxl:'libjxl-LICENSE'
+  }).map(([name,path])=>name+'\n'+read(path)).join('\n')),
+  SCRIPT:['fixture','terminal','download','demo'].map(name=>read('web/'+name+'.mjs').replace(/^export /gm,'')).join('\n'),
   CSS:read('web/style.css')
 }
+if (/<\/script/i.test(parts.WORKER)) throw Error('Unsafe worker source')
 const page = read('web/page.html').replace(/@@([A-Z]+)@@/g, (_,key) => {
   if (!Object.hasOwn(parts,key)) throw Error('Unknown field '+key)
   return parts[key]

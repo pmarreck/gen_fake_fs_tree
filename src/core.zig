@@ -243,7 +243,7 @@ pub const NamePlanner = struct {
 		};
 	}
 
-	fn randomWord(self: *NamePlanner) []const u8 {
+	pub fn randomWord(self: *NamePlanner) []const u8 {
 		if (self.words.len == 0) {
 			return "";
 		}
@@ -380,7 +380,7 @@ pub const NamePlanner = struct {
 		return cat.extensions[idx];
 	}
 
-	fn normalRandomFloat(self: *NamePlanner, mean: f64, stddev: f64) f64 {
+	pub fn normalRandomFloat(self: *NamePlanner, mean: f64, stddev: f64) f64 {
 		var uniform_a = self.rng.uniform();
 		const uniform_b = self.rng.uniform();
 		if (uniform_a < 0.000001) {

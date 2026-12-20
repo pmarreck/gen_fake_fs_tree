@@ -15,7 +15,7 @@ Done: 4 files, 12.1K total
 ```
 
 [Try the interactive tree planner](https://pmarreck.github.io/gen_fake_fs_tree/README.html)
-to edit the seed, preview paths and save a fixture in your browser.
+to edit the seed, preview paths and save a path list or a compressed .7z archive.
 
 <!-- guide -->
 
@@ -36,8 +36,18 @@ fixture/pah/mashed/hoaxing_saddens gondola.log
 
 ## Share a fixture
 
-For name and traversal tests, use one relative path per line. Keep spaces
-literal, use `/` between components and end directory names with `/`.
+Choose **Save .7z** to download the displayed tree. The browser generates
+the files and compresses them locally with [z7z](https://github.com/pmarreck/z7z)
+using LZMA2. Extract the archive to get a `fixture/` directory with all
+the planned files, empty directories and a checksum manifest. You can
+cancel compression or reset the example.
+
+PNG and JPEG XL use lossless browser encoders. Encoded byte counts and
+checksums can differ from the CLI. The archive keeps every planned path,
+even when image encoding takes the result over the planning budget.
+
+For name and traversal tests, **Save paths** writes one relative path per
+line. Keep spaces literal, use `/` between components and end directory names with `/`.
 The root and manifest are implicit. Here is the complete path list for
 the example, including directories.
 
@@ -52,12 +62,11 @@ pah/honking_Bernese.log
 
 A test harness can create each directory and use empty files for the
 remaining entries. Point FSearch at that directory to index it, expand
-patterns with glob or inspect the layout with dirtree. For content tests,
-use the CLI with the same revision, seed and limits.
+patterns with glob or inspect the layout with dirtree.
 
 ## Build and test
 
 Run `nix build` for the CLI and `nix develop -c ./test` for the full suite.
 Run `nix build .#pages -o result-pages` and open `result-pages/README.html`
-for the offline demo. The browser runs the Zig planner with the bundled
-dictionary. The LuaJIT CLI writes file contents and the manifest.
+for the offline demo. The browser runs the Zig planner and archive writer
+in WebAssembly with the bundled dictionary.

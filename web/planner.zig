@@ -1,6 +1,12 @@
 const std = @import("std");
 const core = @import("core");
 
+const content = @import("content.zig");
+var scratch: [4 * 1024 * 1024]u8 = undefined;
+var stream: core.Pcg32 = undefined;
+var pending: []const core.NamePlanner.FileSpec = &.{};
+var payload: []const u8 = &.{};
+
 const dictionary = @embedFile("dictionary.txt");
 var words: [dictionary.len / 2 + 1][]const u8 = undefined;
 var used: usize = 0;
@@ -26,6 +32,7 @@ export fn address() usize {
 // Return a byte count, or zero on invalid limits or exhaustion. The next call
 // reuses both buffers. The fixed dictionary contains only ASCII letters.
 export fn plan(seed: u32, count: u32, depth: u32, kib: u32) usize {
+    pending = &.{};
     if (count < 1 or count > 32 or depth < 1 or depth > 5 or kib < 1 or kib > 1024) return 0;
     if (used == 0) indexWords();
     var pool = std.heap.FixedBufferAllocator.init(&arena);
@@ -38,7 +45,32 @@ export fn plan(seed: u32, count: u32, depth: u32, kib: u32) usize {
         out.print("0\t{s}/\n", .{dir}) catch return 0;
     }
     for (files) |file| {
-        out.print("{d}\t{s}\n", .{ file.target_size, file.path }) catch return 0;
+        out.print("{d}\t{s}\t{s}\n", .{ file.target_size, file.path, file.category }) catch return 0;
     }
+    stream = rng;
+    pending = files;
     return out.end;
+}
+
+// @big_o {"function":"planner.nextFile","id":"materialize","n":"target bytes","work":"output bytes","model":"O(n)"}
+// The payload remains valid until the next call. Directories have no payload.
+export fn nextFile() usize {
+    if (pending.len == 0) return 0;
+    var pool = std.heap.FixedBufferAllocator.init(&scratch);
+    var p = core.NamePlanner.init(pool.allocator(), &stream, words[0..used]);
+    payload = content.make(&p, pending[0]) catch return 0;
+    pending = pending[1..];
+    return payload.len;
+}
+
+export fn dataAddress() usize {
+    return @intFromPtr(payload.ptr);
+}
+
+export fn imageWidth() u32 {
+    return content.width;
+}
+
+export fn imageHeight() u32 {
+    return content.height;
 }

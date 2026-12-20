@@ -50,7 +50,9 @@
 <div class="row"><h2>Virtual tree</h2><span id="state">Example</span></div>
 <div class="root"><span class="folder">fixture/</span><output aria-live="polite"></output></div>
 <div id="tree">@@TREE@@</div>
-<div class="row export"><span id="total">Planned sizes in bytes</span> <a hidden id="download" download="fixture.paths">Save paths ↓</a></div>
+<div class="row export"><span id="total">Planned sizes in bytes</span> <div class="actions"><a hidden id="download" download="fixture.paths">Save paths ↓</a>
+<button type="button" id="archive" hidden>Save .7z ↓</button></div></div>
+<div id="progress" role="status"></div>
 </section>
 </div>
 <section class="command">
@@ -61,12 +63,15 @@
 <article>@@GUIDE@@</article>
 <details><summary>Runtime and licenses</summary>
 <p>Seed range 0 to 4,294,967,295. Up to 32 files, 5 levels and 1,024 KiB.
-The browser plans paths and target sizes in memory. Ghostty accepts only
+The preview shows target sizes. A worker runs z7z and uses @jsquash/jxl 1.3.0 for JPEG XL. Ghostty accepts only
 four decimal integers. No shell, host files or saved session.</p>
 <pre>@@LICENSE@@</pre></details>
 </main>
 <footer>@@BUILD@@ <a href="https://github.com/pmarreck/gen_fake_fs_tree/tree/yolo/src">Zig source ↗</a></footer>
 <script type="application/octet-stream" id="planner">@@WASM@@</script>
+<script type="application/octet-stream" id="z7z">@@ARCHIVE@@</script>
+<script type="application/octet-stream" id="jxl">@@JXL@@</script>
+<script type="text/plain" id="worker">@@WORKER@@</script>
 <script>@@GHOSTTY@@</script>
 <script>
 const defaults = @@DEFAULTS@@

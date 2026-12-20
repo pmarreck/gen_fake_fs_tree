@@ -74,3 +74,8 @@ ul{padding-left:14px;margin-left:4px}
 li:before,li:after{left:-14px;width:10px}
 .file,.folder{gap:5px}
 }
+.actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#archive{color:white;background:#136049;border-radius:7px;min-width:116px;padding:0 12px;text-decoration:none;font-weight:bold}
+#archive:hover{background:#174536}
+#progress{font:13px/1.5 var(--mono);color:#245749;overflow-wrap:anywhere}
+#progress:not(:empty){margin-top:12px}

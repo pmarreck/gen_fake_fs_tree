@@ -9,6 +9,7 @@ let promptTree = () => {}
 async function start() {
   const bytes = Uint8Array.from(atob(byId('planner').textContent), c=>c.charCodeAt(0))
   const {instance} = await WebAssembly.instantiate(bytes, {})
+  const setArchive = archiveControl(byId('archive'), byId('progress'))
   // @big_o {"function":"demo.show","id":"preview","n":"planned path bytes","work":"bytes rendered","model":"O(n)"}
   function show(values) {
     let rows
@@ -19,6 +20,7 @@ async function start() {
       statusLine.textContent = 'Use seed 0–4294967295, files 1–32, depth 1–5 and KiB 1–1024.'
       return
     }
+    setArchive(values)
     const files = rows.filter(r=>r.size)
     const total = files.reduce((sum,r)=>sum+r.size,0)
     const [seed,count,depth,budget] = values
@@ -32,7 +34,9 @@ async function start() {
       option+({'--seed ':seed,'--max-files ':count,'--max-depth ':depth,'--max-size ':budget})[option])
     byId('summary').hidden = !values.every((v,i)=>v===defaults[i])
     byId('copy').textContent = 'Copy command'
-    statusLine.textContent = 'Paths and target sizes only. Nothing is written to disk.'
+    statusLine.textContent = window.Worker
+      ? 'Save .7z generates the files and compresses them in this tab.'
+      : 'Archive download requires web workers. You can still save paths.'
     promptTree('Seed '+seed+' · '+files.length+' files')
   }
   show(defaults)

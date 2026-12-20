@@ -9,7 +9,7 @@ export function generate(wasm, seed, count, depth, kib) {
   const seen = new Set()
   const rows = []
   for (const line of new TextDecoder().decode(bytes).trimEnd().split('\n')) {
-    const [size, original] = line.split('\t')
+    const [size, original, type] = line.split('\t')
     let path = original
     if (seen.has(path)) {
       if (size === '0') continue
@@ -20,7 +20,7 @@ export function generate(wasm, seed, count, depth, kib) {
       }
     }
     seen.add(path)
-    rows.push({path, size:Number(size)})
+    rows.push({path, size:Number(size), type})
   }
   return rows
 }
