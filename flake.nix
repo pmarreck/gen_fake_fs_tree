@@ -92,6 +92,7 @@
 				};
 
 				devShells.default = pkgs.mkShell {
+					TREE_RENDERER_CHECK = "${(import ./web/ghostty.nix { inherit pkgs; }).checks}/renderer-check.mjs";
 					packages = testDeps ++ (with pkgs; [
 						elmPackages.elm
 						elmPackages.elm-format

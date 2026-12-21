@@ -4,6 +4,7 @@ import {runInNewContext} from 'node:vm'
 
 const html = readFileSync(process.argv[2] + '/README.html', 'utf8')
 const ghostty = html.match(/<script>([\s\S]*?)<\/script>/)[1]
+const adapter = html.match(/<script id="ghostty-adapter">([\s\S]*?)<\/script>/)[1]
 const terminal = readFileSync(new URL('../../web/terminal.mjs', import.meta.url), 'utf8')
 
 // Run the shipped Ghostty renderer with a manual clock. Sample the middle
@@ -16,7 +17,22 @@ const intervals = new Set()
 const canvas = {
   measureText: () => ({width:cellWidth, actualBoundingBoxAscent:12, actualBoundingBoxDescent:3}),
   scale() {}, fillText() {},
+  resetTransform() { this.translation = [0,0] },
+  clearRect() { this.block = null },
+  save() { this.alpha = this.globalAlpha },
+  restore() { this.globalAlpha = this.alpha },
+  setTransform(a,b,c,d,x,y) { this.translation = [x,y] },
+  drawImage(layer,sx,sy,sw,sh,x,y,w,h) {
+    if (x <= cursorX && cursorX < x+w && y <= cursorY && cursorY < y+h) {
+      assert.deepEqual(layer.context.block,[0,0,cellWidth,cellHeight,'#ffc600'])
+      painted = this.globalAlpha
+    }
+  },
   fillRect(x,y,w,h) {
+    if (this.translation) {
+      this.block = [x+this.translation[0],y+this.translation[1],w,h,this.fillStyle]
+      return
+    }
     if (x <= cursorX && cursorX < x+w && y <= cursorY && cursorY < y+h) {
       painted = this.fillStyle === '#ffc600' ? this.globalAlpha : 0
     }
@@ -24,12 +40,15 @@ const canvas = {
 }
 class Element extends EventTarget {
   style = {}
+  context = Object.create(canvas)
   clientWidth = 300
   hasAttribute() { return false }
+  getAttribute() { return null }
   setAttribute() {}
   appendChild(child) { child.parentElement = this }
-  getContext() { return canvas }
+  getContext() { return this.context }
   querySelector() { return keyboard }
+  querySelectorAll() { return [keyboard] }
   contains(el) { return el === this || el.parentElement === this }
   focus() {
     document.activeElement = this
@@ -45,24 +64,24 @@ document.hasFocus = () => active
 document.createElement = tag => tag === 'textarea' ? keyboard : new Element()
 window.setInterval = fn => { intervals.add(fn); return fn }
 const location = new URL('https://example.org/README.html')
-const mount = runInNewContext(ghostty + '\n' + terminal + '\nmountPrompt', {
-  window, document, location, self:{location}, URL, TextEncoder, TextDecoder,
+const mount = runInNewContext(ghostty + '\n' + adapter + '\n' + terminal + '\nmountPrompt', {
+  window, document, location, self:{location}, URL, TextEncoder, TextDecoder, AbortController,
   fetch(url) {
     assert.equal(new URL(url).protocol, 'data:')
     return fetch(url)
   },
   performance:{now:()=>now},
-  getComputedStyle:()=>({getPropertyValue:name=>{
-    assert.equal(name,'--mono')
-    return '"Berkeley Mono",ui-monospace,monospace'
-  }}),
+  getComputedStyle:()=>({position:'relative'}),
   innerWidth:1024, matchMedia:()=>motion, ResizeObserver:class { observe() {} },
   requestAnimationFrame:fn => { frame = fn }, clearInterval:fn => intervals.delete(fn),
   setTimeout:fn => fn()
 })
 let input = ''
-const prompt = await mount(host, ({chunk}) => { input += chunk })
-prompt.display({message:'Try 27 4 2 64',prefix:'tree > ',line:'',cols:28,row:0,column:7})
+const prompt = await mount(host, ({tag,chunk,columns}) => {
+  if (tag==='columns') assert.equal(columns,30)
+  else input += chunk
+})
+prompt.display({message:'Try 27 4 2 64',prefix:'tree > ',line:'',cursor:0,cols:30,row:0,column:7})
 function strength(elapsed) {
   now += elapsed
   frame()

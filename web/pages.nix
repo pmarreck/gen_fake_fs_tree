@@ -1,6 +1,7 @@
 { pkgs, self, archiveZig }:
 let
   frontend = import ./elm { inherit pkgs; };
+  renderer = import ./ghostty.nix { inherit pkgs; };
   archive = import ./archive.nix { inherit pkgs archiveZig; };
   jxl = pkgs.fetchurl {
     url = "https://registry.npmjs.org/@jsquash/jxl/-/jxl-1.3.0.tgz";
@@ -41,6 +42,9 @@ in pkgs.runCommand "gen-fake-tree-pages" {
   mkdir "$out"
   cp -r ${./.} web
   cp ${frontend}/elm.min.js elm.js
+  cp ${renderer.adapter} ghostty.mjs
+  echo "${renderer.notice}" > renderer-license
+  cat ${renderer.license} >> renderer-license
   cp ${frontend}/licenses elm-licenses
   cp ${../README.md} README.md
   node web/generate.mjs ${planner} "$out"

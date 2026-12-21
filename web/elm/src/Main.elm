@@ -292,6 +292,10 @@ invalid problem model =
 display : Model -> ( Model, Cmd Msg )
 display model =
     let
+        line : { text : String, cursor : Int }
+        line =
+            LineEditor.snapshot model.buffer
+
         cell : { row : Int, column : Int }
         cell =
             Prompt.position model.columns model.buffer
@@ -301,7 +305,8 @@ display model =
         (Bridge.message "display"
             model.serial
             [ ( "prefix", E.string Prompt.prefix )
-            , ( "line", E.string (LineEditor.snapshot model.buffer).text )
+            , ( "line", E.string line.text )
+            , ( "cursor", E.int line.cursor )
             , ( "message", E.string model.headline )
             , ( "cols", E.int model.columns )
             , ( "row", E.int cell.row )

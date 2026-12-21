@@ -34,15 +34,16 @@ const parts = {
   GHOSTTY:read('package/dist/ghostty-web.umd.cjs'),
   LICENSE:escape(Object.entries({
     'ghostty-web':'package/LICENSE', Ghostty:'web/Ghostty-LICENSE', Zig:'web/Zig-LICENSE',
-    'Elm packages':'elm-licenses',
+    'Elm packages':'elm-licenses', 'Terminal adapter':'renderer-license',
     z7z:'archive/z7z-LICENSE', bzip2z:'archive/bzip2z-LICENSE',
     '@jsquash/jxl':'jxl/LICENSE', libjxl:'libjxl-LICENSE'
   }).map(([name,path])=>name+'\n'+read(path)).join('\n')),
   ELM:read('elm.js'),
+  ADAPTER:read('ghostty.mjs').replace(/^export /gm,''),
   SCRIPT:[generate.toString(), ...['terminal','download','demo'].map(name=>read('web/'+name+'.mjs'))].join('\n'),
   CSS:read('web/style.css')
 }
-for (const key of ['WORKER','ELM','SCRIPT','GHOSTTY']) {
+for (const key of ['WORKER','ELM','SCRIPT','GHOSTTY','ADAPTER']) {
   if (/<\/script/i.test(parts[key])) throw Error('Unsafe inline script in '+key)
 }
 const page = read('web/page.html').replace(/@@([A-Z]+)@@/g, (_,key) => {

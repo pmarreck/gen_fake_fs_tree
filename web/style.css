@@ -34,7 +34,7 @@ button:hover,a:hover,summary:hover{text-decoration:underline}
 :focus-visible{outline:3px solid #ef933c;outline-offset:3px}
 /* Keep Ghostty's absolute keyboard input inside the prompt so focusing it
    during a drag cannot scroll the page or shift the canvas under the mouse. */
-#tty{position:relative;padding:10px 0 0 12px;background:#193549;border-radius:7px;min-height:72px;overflow:clip}
+#tty{position:relative;padding:10px 0;border-left:12px solid transparent;background:#193549;border-radius:7px;min-height:100px;overflow:clip}
 #tty,#tty [contenteditable],#tty textarea{caret-color:transparent}
 #tty:focus-within{box-shadow:0 0 0 2px #ffc600}
 #status{font-size:13px;margin:14px 0 0}

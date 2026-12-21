@@ -6,6 +6,7 @@ import {execFileSync} from 'node:child_process'
 import {readFileSync} from 'node:fs'
 
 const source = process.argv[2]
+const {verifyRenderer} = await import(pathToFileURL(process.env.TREE_RENDERER_CHECK))
 assert.ok(source,'Pass the Nix Pages output or the published README URL')
 const url = source.startsWith('https:') ? source : pathToFileURL(source+'/README.html').href
 const inject = `
@@ -26,8 +27,8 @@ const inject = `
   window.cell=async (x,y)=>{
     await frame()
     const canvas=q('#tty canvas'),ctx=canvas.getContext('2d')
-    const w=canvas.width/Math.max(20,Math.floor((q('#tty').clientWidth-12)/10))
-    return Array.from(ctx.getImageData(x*w+1,y*canvas.height/3+1,1,1).data).slice(0,3)
+    const w=canvas.width/Math.max(20,Math.floor(q('#tty').clientWidth/10))
+    return Array.from(ctx.getImageData(x*w+1,y*canvas.height/5+1,1,1).data).slice(0,3)
   }
 `
 await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,download})=>{
@@ -38,7 +39,7 @@ await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,downl
     await js('frame()')
     if (process.argv[3]) assert.equal(await js("JSON.parse(q('#frontmatter').textContent).revision"),process.argv[3])
     assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true)
-    assert.equal(await js("q('#tty').contains(document.activeElement)"),w>820&&!fragment)
+    assert.equal(await js("q('#tty').contains(document.activeElement)"),w>900&&!fragment)
     assert.equal(await js("q('#total').textContent"),'12,351 B planned')
     assert.ok(await js(`(()=>{
       const count=q('input[name=count]'),hint=q('#demo-limits')
@@ -64,6 +65,8 @@ await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,downl
     await key('Enter')
     assert.equal(await js("q('details').open"),true)
   }
+  await open(1360,860)
+  await verifyRenderer(js)
   await open(1360,860,'#share-a-fixture')
   assert.ok(await js('scrollY>0'))
   await reload(inject)
@@ -153,13 +156,14 @@ await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,downl
     clipboardData.setData('text/plain',${JSON.stringify(pasted+'\r\n')})
     q('#tty textarea').dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}))
   })()`)
-  await wait("q('#tty canvas').height>=64")
+  await js('frame()')
   assert.ok(await js("q('#status').textContent.includes('Choose a seed') && q('#cmd').textContent.includes('--seed 28 ')"))
   async function lastCells() {
-    const cols=await js("Math.max(20,Math.floor((q('#tty').clientWidth-12)/10))")
+    const cols=await js("Math.max(20,Math.floor(q('#tty').clientWidth/10))")
     const end='tree > '.length+pasted.length
     const offset=end-1
-    const rows=Math.max(3,2+Math.floor(end/cols))
+    const rows=5
+    assert.ok(2+Math.floor(end/cols)<=rows)
     await js('frame()')
     return js(`(()=>{
       const canvas=q('#tty canvas'),ctx=canvas.getContext('2d')
