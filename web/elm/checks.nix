@@ -5,6 +5,7 @@
 let
   inherit (pkgs) elmPackages;
   elm = elmPackages.elm;
+  editor = import ./editor.nix { inherit pkgs; };
 in
 pkgs.stdenvNoCC.mkDerivation {
   name = "tree-planner-checks";
@@ -13,6 +14,7 @@ pkgs.stdenvNoCC.mkDerivation {
     fileset = pkgs.lib.fileset.unions [ ./elm.json ./src ./tests ./review/elm.json ./review/src ];
   };
   nativeBuildInputs = [ elm elmPackages.elm-format elmPackages.elm-test-rs elmPackages.elm-review pkgs.nodejs ];
+  postPatch = editor.install;
   buildPhase = import ./nix/elm-home.nix {
     inherit pkgs elm;
     projects = [

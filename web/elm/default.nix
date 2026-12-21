@@ -7,6 +7,7 @@
 { pkgs ? import <nixpkgs> { } }:
 let
   elm = pkgs.elmPackages.elm;
+  editor = import ./editor.nix { inherit pkgs; };
   manifest = builtins.fromJSON (builtins.readFile ./elm.json);
   runtime = manifest.dependencies.direct // manifest.dependencies.indirect;
 in
@@ -18,6 +19,7 @@ pkgs.stdenvNoCC.mkDerivation {
     fileset = pkgs.lib.fileset.unions [ ./elm.json ./src ];
   };
   nativeBuildInputs = [ elm pkgs.uglify-js ];
+  postPatch = editor.install;
   buildPhase = import ./nix/elm-home.nix {
     inherit pkgs elm;
     projects = [{ elmJson = ./elm.json; sources = import ./elm-srcs.nix; }];
@@ -30,6 +32,9 @@ pkgs.stdenvNoCC.mkDerivation {
   installPhase = ''
     mkdir -p $out
     cp elm.min.js "$out/"
+    echo "${editor.notice}" > "$out/licenses"
+    cat ${editor.license} >> "$out/licenses"
+    echo >> "$out/licenses"
     ${pkgs.lib.concatStringsSep "\n" (pkgs.lib.mapAttrsToList (name: version: ''
       echo "${name} ${version}" >> "$out/licenses"
       cat ".elm/${elm.version}/packages/${name}/${version}/LICENSE" >> "$out/licenses"

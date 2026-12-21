@@ -7,6 +7,7 @@ import Html.Attributes as A exposing (attribute, class, hidden, id, name, type_,
 import Html.Events exposing (onClick, onInput, onSubmit)
 import Json.Decode as D
 import Json.Encode as E
+import LineEditor
 import Preview exposing (Archive(..), Plan)
 import Prompt
 import Recipe exposing (Draft, Settings)
@@ -26,7 +27,7 @@ type alias Model =
     , archive : Archive
     , worker : Bool
     , serial : Int
-    , buffer : Prompt.Buffer
+    , buffer : LineEditor.Editor
     , columns : Int
     , terminal : Bool
     , headline : String
@@ -179,19 +180,22 @@ receive reply model =
 
         Keys chunk ->
             let
-                ( buffer, command ) =
-                    Prompt.edit chunk model.buffer
+                ( buffer, commands ) =
+                    LineEditor.feed chunk model.buffer
 
                 edited : Model
                 edited =
                     { model | buffer = buffer }
             in
-            case command of
-                Nothing ->
+            case commands of
+                [] ->
                     display edited
 
-                Just raw ->
+                [ raw ] ->
                     submit (String.trim raw) edited
+
+                _ ->
+                    invalid "Enter one command at a time." edited
 
         Planned serial settings rows ->
             if serial /= model.serial || model.phase /= Planning then
@@ -296,7 +300,8 @@ display model =
     , effect
         (Bridge.message "display"
             model.serial
-            [ ( "line", E.string model.buffer.line )
+            [ ( "prefix", E.string Prompt.prefix )
+            , ( "line", E.string (LineEditor.snapshot model.buffer).text )
             , ( "message", E.string model.headline )
             , ( "cols", E.int model.columns )
             , ( "row", E.int cell.row )

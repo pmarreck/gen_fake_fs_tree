@@ -27,7 +27,7 @@ const inject = `
     await frame()
     const canvas=q('#tty canvas'),ctx=canvas.getContext('2d')
     const w=canvas.width/Math.max(20,Math.floor((q('#tty').clientWidth-12)/10))
-    return Array.from(ctx.getImageData(x*w+1,y*16+1,1,1).data).slice(0,3)
+    return Array.from(ctx.getImageData(x*w+1,y*canvas.height/3+1,1,1).data).slice(0,3)
   }
 `
 await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,download})=>{
@@ -40,6 +40,11 @@ await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,downl
     assert.equal(await js('document.documentElement.scrollWidth<=innerWidth'),true)
     assert.equal(await js("q('#tty').contains(document.activeElement)"),w>820&&!fragment)
     assert.equal(await js("q('#total').textContent"),'12,351 B planned')
+    assert.ok(await js(`(()=>{
+      const credit=q('footer a[href="https://usgraphics.com/products/berkeley-mono"]')
+      return credit?.innerText==='Berkeley Mono' && credit.checkVisibility() &&
+        credit.getBoundingClientRect().right<=innerWidth && getComputedStyle(credit).cursor==='pointer'
+    })()`))
     assert.equal(await js("getComputedStyle(q('summary')).cursor"),'pointer')
     assert.equal(await js("getComputedStyle(q('summary'),'::marker').cursor"),'pointer')
     assert.deepEqual(await js("['#tty','#tty textarea'].map(s=>getComputedStyle(q(s)).caretColor)"),Array(2).fill('rgba(0, 0, 0, 0)'))
@@ -136,17 +141,46 @@ await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,downl
   await wait("q('#status').textContent.includes('Choose a seed')")
   await resize(320,820)
   await js('frame()')
+  const pasted='gen-fake-tree --seed 0x269 --max-files 9 --max-depth 3 --max-size 12K'
   await js(`(()=>{
     const clipboardData = new DataTransfer()
-    clipboardData.setData('text/plain','gen-fake-tree --seed 0x269 --max-files 9 --max-depth 3 --max-size 123K')
+    clipboardData.setData('text/plain',${JSON.stringify(pasted+'\r\n')})
     q('#tty textarea').dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}))
   })()`)
   await wait("q('#tty canvas').height>=64")
+  assert.ok(await js("q('#status').textContent.includes('Choose a seed') && q('#cmd').textContent.includes('--seed 28 ')"))
+  async function lastCells() {
+    const cols=await js("Math.max(20,Math.floor((q('#tty').clientWidth-12)/10))")
+    const end='tree > '.length+pasted.length
+    const offset=end-1
+    const rows=Math.max(3,2+Math.floor(end/cols))
+    await js('frame()')
+    return js(`(()=>{
+      const canvas=q('#tty canvas'),ctx=canvas.getContext('2d')
+      const w=canvas.width/${cols},h=canvas.height/${rows}
+      function inspect(index) {
+        const data=ctx.getImageData(index%${cols}*w,(1+Math.floor(index/${cols}))*h,w,h).data
+        const colors=[]
+        for(let i=0;i<data.length;i+=4) colors.push((data[i]<<16)|(data[i+1]<<8)|data[i+2])
+        return colors
+      }
+      return {letter:inspect(${offset}),space:inspect(${end})}
+    })()`)
+  }
+  // Compare the K's actual ink mask. A thin antialiased glyph can have
+  // zero opaque foreground pixels, and can reach the corner of the cell.
+  const before=await lastCells()
+  assert.ok(before.space.every(pixel=>pixel===0xffc600))
+  const ink=before.letter.map(pixel=>pixel!==0x193549)
+  assert.ok(ink.includes(true) && ink.includes(false))
   await key('ArrowLeft')
+  const wrapped=await lastCells()
+  assert.deepEqual(wrapped.letter.map(pixel=>pixel!==0xffc600),ink)
+  assert.ok(wrapped.space.every(pixel=>pixel===0x193549))
   await resize(1360,860)
   await js('frame()')
-  await key('End')
-  await run([],617)
+  assert.deepEqual(await lastCells(),wrapped)
+  await run('3',617)
   assert.ok(await js("q('#cmd').textContent.includes('--max-size 123K')"))
   await js("q('input').focus();q('input').select()")
   await type('19')

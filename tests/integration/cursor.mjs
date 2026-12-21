@@ -52,13 +52,17 @@ const mount = runInNewContext(ghostty + '\n' + terminal + '\nmountPrompt', {
     return fetch(url)
   },
   performance:{now:()=>now},
+  getComputedStyle:()=>({getPropertyValue:name=>{
+    assert.equal(name,'--mono')
+    return '"Berkeley Mono",ui-monospace,monospace'
+  }}),
   innerWidth:1024, matchMedia:()=>motion, ResizeObserver:class { observe() {} },
   requestAnimationFrame:fn => { frame = fn }, clearInterval:fn => intervals.delete(fn),
   setTimeout:fn => fn()
 })
 let input = ''
 const prompt = await mount(host, ({chunk}) => { input += chunk })
-prompt.display({message:'Try 27 4 2 64',line:'',cols:28,row:0,column:7})
+prompt.display({message:'Try 27 4 2 64',prefix:'tree > ',line:'',cols:28,row:0,column:7})
 function strength(elapsed) {
   now += elapsed
   frame()

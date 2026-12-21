@@ -3,7 +3,7 @@
 async function mountPrompt(host, send) {
   await GhosttyWeb.init()
   const term = new GhosttyWeb.Terminal({
-    rows: 3, cols: 28, fontSize: 15, fontFamily: '"Berkeley Mono", monospace',
+    rows: 3, cols: 28, fontSize: 15, fontFamily: getComputedStyle(host).getPropertyValue('--mono').trim(),
     cursorStyle: 'block', cursorBlink: false,
     theme: {background:'#193549', foreground:'#fff', yellow:'#ffc600', cursor:'#ffc600'}
   })
@@ -50,10 +50,10 @@ async function mountPrompt(host, send) {
   motion.addEventListener('change',syncCursor)
   syncCursor()
 
-  const prefix = 'tree > '
   function display(next) {
-    const {message,line,cols,row,column} = next
-    if (!/^[ -~]{0,192}$/.test(line) || ![cols,row,column].every(Number.isInteger) ||
+    const {message,prefix,line,cols,row,column} = next
+    if (typeof prefix !== 'string' || !/^[ -~]{1,19}$/.test(prefix) ||
+        typeof line !== 'string' || !/^[ -~]{0,192}$/.test(line) || ![cols,row,column].every(Number.isInteger) ||
         cols<20 || cols>256 || row<0 || column<0 || column>=cols || row*cols+column>line.length+prefix.length ||
         typeof message !== 'string' || /[\x00-\x1f]/.test(message)) throw Error('Invalid terminal frame')
     const rows = Math.max(3,2+Math.floor((prefix.length+line.length)/cols))
