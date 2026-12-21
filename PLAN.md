@@ -24,3 +24,4 @@
 - [x] Migrate the shared index.html and README.html planner, prompt and exports to Elm with offline Nix checks and browser coverage. (impact: 5, exposure: 10, upfront: 8, carrying: 3, id: 01a294db527471759d49aeb6d49a709b, done: 2026-12-20T15:21:15.464345414-05:00)
 - Adopt the shared xattr_stream Ghostty renderer and cursor pulse after their publisher provides a tested revision and license. (impact: 5, exposure: 5, upfront: 2, carrying: 1, id: 01a294f38e5779fb9a158193ffb287e8)
 - [x] Use the published LineEditor v1 in the Elm planner and distribute its MIT notice. (impact: 5, exposure: 5, upfront: 2, carrying: 1, id: 01a295bb776b75debc0e127ee85235a0, done: 2026-12-20T19:40:02.473613952-05:00)
+- [x] Raise the demo file cap to 100 and show how to generate larger trees with the CLI. (impact: 5, exposure: 5, upfront: 2, carrying: 1, id: 01a2960be07e727ead0771660cff4c2c, done: 2026-12-20T19:42:32.754270280-05:00)

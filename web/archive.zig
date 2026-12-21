@@ -2,10 +2,12 @@
 // buffer until z7z finishes assembling the solid archive.
 const std = @import("std");
 const archive = @import("archive");
+const limits = @import("limits.zig");
 
 var input: [2 * 1024 * 1024]u8 = undefined;
 var scratch: [40 * 1024 * 1024]u8 = undefined;
-var files: [1 + 15 + 32 + 1]archive.FileEntry = undefined;
+// Root, up to three directory attempts per depth level, files and manifest.
+var files: [1 + 3 * limits.max_depth + limits.max_files + 1]archive.FileEntry = undefined;
 var count: usize = 0;
 var used: usize = 0;
 var output: []const u8 = &.{};

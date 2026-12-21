@@ -1,4 +1,4 @@
-module Recipe exposing (Draft, Row, Settings, arguments, command, decoder, draft, encode, rows)
+module Recipe exposing (Draft, Row, Settings, arguments, command, decoder, draft, encode, maxFiles, rows)
 
 import Dict exposing (Dict)
 import Json.Decode as D exposing (Decoder)
@@ -22,11 +22,16 @@ draft settings =
     Draft (String.fromInt settings.seed) (String.fromInt settings.count) (String.fromInt settings.depth) (String.fromInt settings.budget)
 
 
+maxFiles : Int
+maxFiles =
+    100
+
+
 decoder : Decoder Settings
 decoder =
     D.map4 Settings
         (D.index 0 (bounded 0 4294967295))
-        (D.index 1 (bounded 1 32))
+        (D.index 1 (bounded 1 maxFiles))
         (D.index 2 (bounded 1 5))
         (D.index 3 (bounded 1 1024))
 

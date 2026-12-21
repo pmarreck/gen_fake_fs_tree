@@ -17,8 +17,10 @@ in pkgs.runCommand "tree-z7z-wasm" {
   tar xzf ${bzip} -C bzip --strip-components=1
   cp z7z/LICENSE "$out/z7z-LICENSE"
   cp bzip/LICENSE "$out/bzip2z-LICENSE"
+  cp ${./limits.zig} limits.zig
+  cp ${./archive.zig} archive.zig
   zig build-exe -target wasm32-freestanding -O ReleaseSmall -fsingle-threaded \
     -fno-entry -rdynamic -fstrip --stack 2097152 --max-memory=50331648 \
-    --dep archive -Mroot=${./archive.zig} --dep bzip2z -Marchive=z7z/src/archive.zig \
+    --dep archive -Mroot=archive.zig --dep bzip2z -Marchive=z7z/src/archive.zig \
     -Mbzip2z=bzip/src/lib.zig -femit-bin="$out/z7z.wasm"
 ''

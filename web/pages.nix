@@ -20,6 +20,7 @@ let
     export ZIG_GLOBAL_CACHE_DIR="$TMPDIR/zig-global-cache"
     export ZIG_LOCAL_CACHE_DIR="$TMPDIR/zig-local-cache"
     cp ${./content.zig} content.zig
+    cp ${./limits.zig} limits.zig
     cp ${./planner.zig} planner.zig
     ln -s ${../data/dictionary.txt} dictionary.txt
     zig build-exe -target wasm32-freestanding -O ReleaseSmall -fno-entry -rdynamic \

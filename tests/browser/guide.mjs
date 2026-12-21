@@ -41,6 +41,12 @@ await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,downl
     assert.equal(await js("q('#tty').contains(document.activeElement)"),w>820&&!fragment)
     assert.equal(await js("q('#total').textContent"),'12,351 B planned')
     assert.ok(await js(`(()=>{
+      const count=q('input[name=count]'),hint=q('#demo-limits')
+      return count.max==='100' && count.getAttribute('aria-describedby')===hint.id &&
+        hint.checkVisibility() && hint.innerText.includes('browser demo stops at 100 files') &&
+        hint.innerText.includes('CLI') && hint.getBoundingClientRect().right<=innerWidth
+    })()`))
+    assert.ok(await js(`(()=>{
       const credit=q('footer a[href="https://usgraphics.com/products/berkeley-mono"]')
       return credit?.innerText==='Berkeley Mono' && credit.checkVisibility() &&
         credit.getBoundingClientRect().right<=innerWidth && getComputedStyle(credit).cursor==='pointer'
@@ -200,6 +206,16 @@ await browser(async ({call,tab,load,reload,resize,js,wait,snap,key,profile,downl
   assert.equal(readFileSync(profile+'/fixture.paths','utf8'),await js("decodeURIComponent(q('#download').href.split(',')[1])"))
   const listing=execFileSync('7zz',['l','-slt',profile+'/fixture-2159.7z'],{encoding:'utf8'})
   assert.match(listing,/fixture\/.gen-fake-tree-manifest.json/)
+  await js("q('#tty textarea').focus()")
+  await type([...'22 101 5 1024','Enter'])
+  await wait("q('#status').textContent.includes('Browser demo limits') && q('#status').textContent.includes('CLI')")
+  assert.ok(await js("q('#cmd').textContent.includes('--seed 2159 ')"))
+  await run('22 100 5 1024',22)
+  assert.equal(await js("q('output').innerText"),'100 files · 15 dirs')
+  assert.equal(await js("document.querySelectorAll('#tree .file').length"),100)
+  await download('#archive')
+  const packed=execFileSync('7zz',['x','-so',profile+'/fixture-22.7z','fixture/.gen-fake-tree-manifest.json'])
+  assert.equal(JSON.parse(packed).file_count,100)
   await open(390,844,'',`window.Worker=class {postMessage(){window.late=()=>this.onmessage({data:{bytes:new Uint8Array([1])}})} terminate(){window.stopped=true}}`)
   await js("q('#archive').click()")
   await wait("q('#archive').textContent==='Cancel'")

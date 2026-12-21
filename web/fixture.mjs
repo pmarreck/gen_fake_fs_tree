@@ -1,6 +1,6 @@
 // @big_o {"function":"fixture.generate","id":"parse","n":"output bytes","work":"decoded bytes","model":"O(n)"}
 export function generate(wasm, seed, count, depth, kib) {
-  const limits = [4294967295, 32, 5, 1024]
+  const limits = [4294967295, wasm.maxFiles(), 5, 1024]
   if (![seed, count, depth, kib].every((v,i) =>
     Number.isInteger(v) && v >= (i ? 1 : 0) && v <= limits[i])) throw RangeError('Invalid limits')
   const length = wasm.plan(seed, count, depth, kib)

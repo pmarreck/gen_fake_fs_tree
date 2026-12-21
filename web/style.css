@@ -20,6 +20,8 @@ h2{font-size:24px;line-height:1.2;letter-spacing:-.04em;margin:0}
 .controls p{font-size:14px;color:#d6e7de}
 form{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;margin:18px 0}
 label{font-size:13px;color:#d6e7de;min-width:0}
+#demo-limits{grid-column:1/-1;margin:0;line-height:1.45}
+#demo-limits code{color:white;white-space:nowrap}
 button,input,code,pre,output,.export,.root,#tree,#state{font-family:var(--mono)}
 input,button{font-size:16px;min-height:40px;color:inherit}
 input::-webkit-inner-spin-button{appearance:none}

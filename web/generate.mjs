@@ -23,7 +23,7 @@ const parts = {
   BASE:base, BUILD:build, FLAGS:json({settings:defaults,rows,summary:summary.split('\n').slice(1,-1).join('\n')}),
   META:json({schema:1,kind:'guide',title:'gen-fake-tree',revision,build,language:'en',sources:['README.md']}),
   LEAD:markdown(lead), COMMAND:escape(command), SUMMARY:markdown(summary), GUIDE:markdown(guide),
-  TREE:tree(rows), WASM:wasm.toString('base64'),
+  TREE:tree(rows), WASM:wasm.toString('base64'), FILES:String(kernel.maxFiles()),
   ARCHIVE:fs.readFileSync('archive/z7z.wasm').toString('base64'),
   JXL:fs.readFileSync('jxl/codec/enc/jxl_enc.wasm').toString('base64'),
   // Classic workers also work on file: URLs. Keep the JXL module self-contained

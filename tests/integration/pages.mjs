@@ -18,7 +18,9 @@ assert.deepEqual(WebAssembly.Module.imports(mod), [])
 const wasm = new WebAssembly.Instance(mod).exports
 const {generate, paths, tree} = await import('../../web/fixture.mjs')
 const memory = wasm.memory.buffer
-for (const args of [[1,0,2,64],[1,33,2,64],[1,1,0,1],[1,1,6,64],[1,1,2,0],[1,1,2,1025]]) {
+assert.equal(wasm.maxFiles(),100)
+assert.equal(generate(wasm,22,33,5,1024).filter(row=>row.size).length,33)
+for (const args of [[1,0,2,64],[1,101,2,64],[1,1,0,1],[1,1,6,64],[1,1,2,0],[1,1,2,1025]]) {
   assert.equal(wasm.plan(...args), 0)
 }
 for (const [token,expected] of [['bad!',-1],['0x269',617],['4294967295',4294967295],['4294967296',-1]]) {

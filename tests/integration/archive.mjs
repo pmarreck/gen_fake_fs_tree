@@ -26,7 +26,7 @@ const command = process.cwd()+'/gen-fake-tree'
 try {
   const cases = [
     [2159,4,2,64], [27,4,2,64], [714,4,2,64], [42,4,2,64], [7,4,2,64],
-    [0,1,1,1], [920,1,2,1024], [4294967295,32,5,1024]
+    [0,1,1,1], [920,1,2,1024], [4294967295,32,5,1024], [22,100,5,1024]
   ]
   for (const values of cases) {
     const [seed, count, depth, kib] = values
@@ -55,6 +55,10 @@ try {
     }
     if (seed === 920) assert.equal(manifest.total_bytes, 1024*1024)
     if (seed === 4294967295) assert.equal(manifest.file_count, 32)
+    if (seed === 22) {
+      assert.equal(manifest.file_count,100)
+      assert.equal(readdirSync(base,{recursive:true,withFileTypes:true}).filter(entry=>entry.isDirectory()).length,15)
+    }
     const ref = dir+'/native-'+seed+'/'
     run(command,['--path',ref,'--seed',seed,'--max-files',count,'--max-depth',depth,'--max-size',kib+'K'])
     const list = path=>readdirSync(path,{recursive:true}).sort()
@@ -78,7 +82,10 @@ try {
       assert.deepEqual(manifest,native)
     }
   }
-  await assert.rejects(archive([1,33,1,1]), /Invalid limits/)
+  await assert.rejects(archive([1,101,1,1]), /Invalid limits/)
+  const larger=dir+'/cli-101/'
+  run(command,['--path',larger,'--seed',22,'--max-files',101,'--max-depth',5,'--max-size','1024K'])
+  assert.equal(JSON.parse(readFileSync(larger+'.gen-fake-tree-manifest.json')).file_count,101)
 } finally {
   rmSync(dir,{recursive:true})
 }

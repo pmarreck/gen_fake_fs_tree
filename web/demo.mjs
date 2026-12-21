@@ -62,7 +62,7 @@ async function start() {
           throw Error('Unknown effect')
       }
     } catch (error) {
-      send({tag:'failed',id,error:error instanceof RangeError ? 'Use 1–32 files, 1–5 levels and 1–1024 KiB.' : error.message})
+      send({tag:'failed',id,error:error instanceof RangeError ? `Browser demo limits are 1–${wasm.maxFiles()} files, 1–5 levels and 1–1024 KiB. Use the CLI for larger trees.` : error.message})
     }
   }
   app.ports.effect.subscribe(dispatch)

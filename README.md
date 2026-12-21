@@ -16,6 +16,9 @@ Done: 4 files, 12.1K total
 
 [Try the interactive tree planner](https://pmarreck.github.io/gen_fake_fs_tree/README.html)
 to edit the seed, preview paths and save a path list or a compressed .7z archive.
+The browser demo allows up to 100 files, 5 levels and 1,024 KiB. The CLI
+defaults to 100 files. Set `--max-files` higher for larger trees and increase
+`--max-size` if you hit the byte budget first.
 
 <!-- guide -->
 

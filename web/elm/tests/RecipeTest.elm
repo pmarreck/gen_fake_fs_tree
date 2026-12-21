@@ -41,7 +41,7 @@ suite =
             \_ ->
                 [ """{"tag":"planned","id":1,"rows":null}"""
                 , """{"tag":"planned","id":1,"rows":[{"path":"../a","size":2}],"settings":[4,2,3,5]}"""
-                , """{"tag":"planned","id":1,"rows":[{"path":"a","size":2}],"settings":[4,33,3,5]}"""
+                , """{"tag":"planned","id":1,"rows":[{"path":"a","size":2}],"settings":[4,101,3,5]}"""
                 , """{"tag":"archived","id":1,"bytes":0,"url":"blob:bad"}"""
                 , """{"tag":"keys","chunk":true}"""
                 , """{"tag":"unknown"}"""

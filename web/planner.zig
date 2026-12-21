@@ -1,5 +1,6 @@
 const std = @import("std");
 const core = @import("core");
+const limits = @import("limits.zig");
 
 const content = @import("content.zig");
 var scratch: [4 * 1024 * 1024]u8 = undefined;
@@ -28,6 +29,10 @@ export fn address() usize {
     return @intFromPtr(&output);
 }
 
+export fn maxFiles() u32 {
+    return limits.max_files;
+}
+
 // The port writes a bounded seed token at address() before planning. Keep the
 // CLI's decimal and hexadecimal interpretation, including bare hex strings.
 export fn parseSeed(len: usize) i64 {
@@ -42,7 +47,7 @@ export fn parseSeed(len: usize) i64 {
 // reuses both buffers. The fixed dictionary contains only ASCII letters.
 export fn plan(seed: u32, count: u32, depth: u32, kib: u32) usize {
     pending = &.{};
-    if (count < 1 or count > 32 or depth < 1 or depth > 5 or kib < 1 or kib > 1024) return 0;
+    if (count < 1 or count > limits.max_files or depth < 1 or depth > limits.max_depth or kib < 1 or kib > 1024) return 0;
     if (used == 0) indexWords();
     var pool = std.heap.FixedBufferAllocator.init(&arena);
     var rng = core.Pcg32.init(seed);

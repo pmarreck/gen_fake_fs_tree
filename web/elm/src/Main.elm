@@ -331,9 +331,14 @@ view model =
                     ]
                 , form [ hidden (not enabled), onSubmit Run, A.novalidate True ]
                     [ field "Seed" "seed" "0" "4294967295" fields.seed (\v -> { fields | seed = v })
-                    , field "File limit" "count" "1" "32" fields.count (\v -> { fields | count = v })
+                    , field "File limit" "count" "1" (String.fromInt Recipe.maxFiles) fields.count (\v -> { fields | count = v })
                     , field "Depth" "depth" "1" "5" fields.depth (\v -> { fields | depth = v })
                     , field "KiB limit" "budget" "1" "1024" fields.budget (\v -> { fields | budget = v })
+                    , p [ id "demo-limits" ]
+                        [ text ("The browser demo stops at " ++ String.fromInt Recipe.maxFiles ++ " files or the KiB limit, whichever comes first. For larger trees, use the CLI with ")
+                        , code [] [ text "--max-files 1000" ]
+                        , text "."
+                        ]
                     , button [ class "generate" ] [ text "Generate tree ↵" ]
                     ]
                 , div [ id "console", hidden (not model.terminal) ]
@@ -368,5 +373,14 @@ field : String -> String -> String -> String -> String -> (String -> Draft) -> H
 field title key low high current change =
     label []
         [ text title
-        , input [ name key, type_ "number", A.min low, A.max high, A.required True, value current, onInput (change >> Change) ] []
+        , input
+            ([ name key, type_ "number", A.min low, A.max high, A.required True, value current, onInput (change >> Change) ]
+                ++ (if key == "count" then
+                        [ attribute "aria-describedby" "demo-limits" ]
+
+                    else
+                        []
+                   )
+            )
+            []
         ]
